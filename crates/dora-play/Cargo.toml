@@ -1,0 +1,11 @@
+[package]
+name = "dora-play"
+description = "Play the dora engine live: one slider per parameter and a strike button"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+dora-core = { path = "../dora-core" }
+cpal = "0.18.2"
+eframe = "0.37.0"

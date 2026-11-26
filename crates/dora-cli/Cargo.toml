@@ -1,0 +1,9 @@
+[package]
+name = "dora-cli"
+description = "Render dora presets to WAV, list mode tables, benchmark and stress-test the engine"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+dora-core = { path = "../dora-core" }

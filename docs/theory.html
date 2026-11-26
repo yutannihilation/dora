@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gong synthesis theory</title>
+<style>
+:root{--ink:#1f2933;--mute:#5b6770;--line:#d9dee3;--bg:#fbfaf7;--card:#fff;--acc:#c2410c;--acc2:#0f766e}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px}h2{font-size:21px;margin:44px 0 8px;padding-top:12px;border-top:1px solid var(--line)}h3{font-size:16px;margin:24px 0 4px}
+p.lead{color:var(--mute);font-size:17px;margin-top:0}
+figure{margin:20px 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
+figure img,figure svg{display:block;width:100%;height:auto}figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.eq{font-family:"STIX Two Math","Cambria Math",Georgia,serif;font-size:18px;background:var(--card);border-left:3px solid var(--acc);padding:10px 14px;margin:14px 0;overflow-x:auto;white-space:nowrap}
+.eq small{font-family:inherit;color:var(--mute);font-size:14px;margin-left:18px}
+code,pre{font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace}pre{background:#20262d;color:#e6e9ec;padding:14px;border-radius:8px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}.audio{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:14px 0}
+.audio div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px}.audio audio{width:100%;margin-top:6px}
+.note{background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:10px 14px;font-size:14.5px}
+svg text{font:13px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2933}svg .m{fill:#5b6770;font-size:12px}
+</style></head><body><main>
+
+<h1>How to synthesise a gong</h1>
+<p class="lead">A bank of resonators gives you a bell. One extra scalar, computed from all the resonators and fed back to all of them, turns the bell into a gong. This page explains why, derives the algorithm, and shows what the engine in this repository measures.</p>
+
+<div class="audio">
+<div>Tam-tam, soft strike<audio controls preload="none" src="audio/tam-tam-soft.m4a"></audio></div><div>Tam-tam, medium strike<audio controls preload="none" src="audio/tam-tam-medium.m4a"></audio></div><div>Tam-tam, hard strike<audio controls preload="none" src="audio/tam-tam-hard.m4a"></audio></div>
+<div>Deep tam-tam, soft strike<audio controls preload="none" src="audio/deep-tam-tam-soft.m4a"></audio></div><div>Deep tam-tam, hard strike<audio controls preload="none" src="audio/deep-tam-tam-hard.m4a"></audio></div><div>Same tam-tam, shimmer off<audio controls preload="none" src="audio/tam-tam-no-shimmer.m4a"></audio></div>
+<div>Temple bell (除夜の鐘), 110 Hz<audio controls preload="none" src="audio/temple-bell.m4a"></audio></div><div>Great temple bell, 70 Hz<audio controls preload="none" src="audio/great-temple-bell.m4a"></audio></div><div>Small bright bell<audio controls preload="none" src="audio/bell.m4a"></audio></div>
+<div>Opera gong, pitch falls<audio controls preload="none" src="audio/opera-gong-falling.m4a"></audio></div><div>Opera gong, pitch rises<audio controls preload="none" src="audio/opera-gong-rising.m4a"></audio></div><div>Crash<audio controls preload="none" src="audio/crash.m4a"></audio></div>
+</div>
+<p class="note">Every clip and every measurement of the engine on this page comes from the code in this repository: <code>tools/verify/figs.py</code> renders the clips and the figures of sound (the mode shapes, the strike pulse and the decay law are drawn from their formulas), <code>tools/verify/verify.py</code> measures the numbers. The measurements say what the model does. Whether it sounds right is for your ears.</p>
+
+<h2>1. What a gong does that a bell does not</h2>
+<p>Strike a bell softly or hard and you get the same partials, only louder. A gong changes character with the strength of the blow. Three things happen, and a model has to produce all three:</p>
+<ul>
+<li><b>Many inharmonic partials.</b> A thin metal plate has hundreds of vibration modes in the audio range, at frequencies that are not multiples of each other.</li>
+<li><b>Pitch glide.</b> Chinese opera gongs slide in pitch after the strike: large flat ones fall by up to three semitones, small domed ones rise.</li>
+<li><b>Swell.</b> A tam-tam struck with a soft mallet starts dark. Over the next few hundred milliseconds energy moves from the low modes into the high ones and the sound blooms into a shimmer, or into a crash if the blow was hard.</li>
+</ul>
+<p>The first is linear physics. The other two appear because the plate moves about as far as it is thick, and at that amplitude bending stretches the metal. Stretching is a nonlinear restoring force.</p>
+<figure><img src="figures/spectrograms.png" alt="Four spectrograms of the same plate"><figcaption>The same 62 Hz plate with 96 modes. With the shimmer term off only the struck low modes sound. With it on, high frequencies fill in after the strike, sooner and further as the strike gets harder. Each panel is scaled to its own peak.</figcaption></figure>
+
+<h2>2. The linear part: a plate is a set of independent oscillators</h2>
+<p>A thin plate's small vibrations obey a linear wave equation. Any such system has <em>modes</em>: shapes that move in place, each at its own frequency. For a rectangular plate with simply supported edges the shapes are products of sines and the frequencies follow the squares of the mode numbers:</p>
+<div class="eq">f<sub>mn</sub> = f₀ · (m² + n²/α²) / (1 + 1/α²)<small>α = aspect ratio, m, n = 1, 2, 3 …</small></div>
+<figure><img src="figures/shapes.png" alt="Six mode shapes"><figcaption>The six lowest modes of a plate with α = 1.37 and their frequencies relative to the fundamental. Red and blue move in opposite directions; the white lines stay still.</figcaption></figure>
+<p>Write the plate's motion as a sum of these shapes, each scaled by a time-varying amplitude q<sub>m</sub>(t). Every amplitude then obeys the equation of a damped mass on a spring, and nothing connects one to another:</p>
+<div class="eq">q̈<sub>m</sub> + 2σ<sub>m</sub> q̇<sub>m</sub> + ω<sub>m</sub>² q<sub>m</sub> = e<sub>m</sub> · f(t)</div>
+<p>Here ω<sub>m</sub> = 2πf<sub>m</sub>, σ<sub>m</sub> is the decay rate, f(t) is the force of the mallet, and e<sub>m</sub> is the value of mode shape m at the point you strike. Striking on a still line (e<sub>m</sub> = 0) leaves that mode silent, which is why striking position changes the timbre. The output is another weighted sum, taken at a pickup point.</p>
+<p>This is <b>modal synthesis</b>, and it is what the Rings resonator does: up to 64 band-pass filters share one input, a <em>structure</em> knob stretches the partial series, <em>damping</em> and <em>brightness</em> set how Q falls with partial number, and <em>position</em> shapes the partial amplitudes with a cosine. Rings stops here, so it rings but never swells.</p>
+
+<h3>Which modes to keep</h3>
+<p>The 62 Hz plate above has 353 modes below 14 kHz. A microcontroller can afford perhaps 32 to 128. Keeping only the lowest ones would stop near 4 kHz, so the engine keeps the lowest quarter of its budget exactly and thins the rest to a fixed number per ERB (the ear's critical bandwidth), choosing that number so the budget reaches 14 kHz. The ear cannot separate modes closer than that anyway.</p>
+<figure><img src="figures/modes.png" alt="Mode selection and decay law"><figcaption>Left: all plate modes and the 96 kept. Right: decay time against frequency. Two numbers set it, the T60 at 0 Hz and at 5 kHz, with the decay rate interpolated linearly: σ(f) = σ₀ + (σ₅ₖ − σ₀)·f/5000, where σ = ln(1000)/T60.</figcaption></figure>
+
+<h3>The strike</h3>
+<p>A mallet touches the plate for a few milliseconds. The engine uses the pulse from the real-time gong paper, f(t) = F·sin²(πt/T) for 0 ≤ t ≤ T. Its length T is the mallet hardness: a short pulse has a wide spectrum and excites high modes directly, a long one excites only the low modes and leaves everything above to the nonlinearity.</p>
+<figure><img src="figures/strike.png" alt="Strike pulse and spectrum"><figcaption>A 4 ms felt-mallet pulse puts almost nothing above 1 kHz into the plate. A 0.3 ms pulse reaches past 5 kHz.</figcaption></figure>
+
+<h2>3. The nonlinear part: one shared quantity</h2>
+<p>When the plate bends far enough it also stretches, and the stretched metal stores energy. In the Föppl–von Kármán plate equations that energy is the integral of a squared stress. The stress is built from products of two displacements, so the energy is a sum of squares of <em>quadratic forms</em> in the modal amplitudes:</p>
+<div class="eq">V′(q) = ½ Σ<sub>k</sub> ( qᵀ H<sup>k</sup> q )²</div>
+<p>The force on each mode is minus the gradient of V′. Evaluating every H<sup>k</sup> costs on the order of M² operations per term per sample, which is what makes the full model expensive. The reduction used here keeps <b>one</b> quadratic form and builds it from pieces that cost only a pass over the modes:</p>
+<div class="eq">φ(q) = τ · Σ<sub>m</sub> λ<sub>m</sub> q<sub>m</sub>² &nbsp;+&nbsp; γ · u · v &nbsp;+&nbsp; 2β · q₁<small>u = Σ a<sub>m</sub>q<sub>m</sub>, &nbsp; v = Σ c<sub>m</sub>q<sub>m</sub></small></div>
+<p>τ is the <em>tension</em> control, γ the <em>shimmer</em> control, and β is set by the <em>curvature</em> control. The scale s is fixed at ω₁k, the lowest mode's angular frequency times the sample period, so that the controls mean the same thing at every pitch.</p>
+<div class="eq">V′ = ½ ψ², &nbsp; ψ = s · φ(q) &nbsp;&nbsp;⟹&nbsp;&nbsp; q̈<sub>m</sub> + 2σ<sub>m</sub> q̇<sub>m</sub> + ω<sub>m</sub>² q<sub>m</sub> = e<sub>m</sub> f(t) − ψ · g<sub>m</sub>, &nbsp; g = ∇ψ</div>
+<figure>
+<svg viewBox="0 0 760 190" role="img" aria-label="The three terms of the quadratic form">
+<g fill="none" stroke="#1f2933" stroke-width="1.5">
+<line x1="30" y1="95" x2="220" y2="95" stroke="#d9dee3"/><path d="M30 95 Q125 35 220 95" /><path d="M22 85 v20 M228 85 v20" stroke-width="3"/>
+<rect x="290" y="45" width="180" height="100" rx="3"/><line x1="340" y1="80" x2="420" y2="115" stroke="#c2410c" stroke-dasharray="4 3"/>
+<path d="M545 120 Q640 50 735 120" /><path d="M545 120 Q640 105 735 120" stroke="#d9dee3"/>
+</g>
+<g stroke="#c2410c" stroke-width="2" fill="none" marker-end="url(#ah)"><path d="M112 118 H48"/><path d="M138 118 H202"/></g><text class="m" x="125" y="134" text-anchor="middle" style="fill:#c2410c">stretch</text>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker></defs>
+<circle cx="340" cy="80" r="5" fill="#c2410c"/><circle cx="420" cy="115" r="5" fill="#0f766e"/>
+<text x="328" y="70">a</text><text x="428" y="130">c</text>
+<text x="125" y="22" text-anchor="middle" font-weight="600">Tension &nbsp; Σ λ q²</text><text x="380" y="22" text-anchor="middle" font-weight="600">Coupling &nbsp; γ · u · v</text><text x="640" y="22" text-anchor="middle" font-weight="600">Curvature &nbsp; 2β · q₁</text>
+<text class="m" x="125" y="166" text-anchor="middle">Bending between fixed edges</text><text class="m" x="125" y="182" text-anchor="middle">stretches the plate: stiffer, sharper.</text>
+<text class="m" x="380" y="166" text-anchor="middle">Two read-out points whose product</text><text class="m" x="380" y="182" text-anchor="middle">pushes every mode: energy spreads.</text>
+<text class="m" x="640" y="166" text-anchor="middle">A built-in dome: moving up and</text><text class="m" x="640" y="182" text-anchor="middle">down are no longer equivalent.</text>
+</svg>
+<figcaption>The three ingredients of φ. Each needs only sums over the modes.</figcaption></figure>
+
+<h3>Tension gives the glide</h3>
+<p>With weights λ<sub>m</sub> ∝ ω<sub>m</sub> the first term is the plate's average stretch (Berger's approximation). Its contribution to the force on mode m is −2s²τφ·λ<sub>m</sub>q<sub>m</sub>: an extra spring whose stiffness grows with the total vibration. Every mode is sharp while the plate is loud and settles as it decays, so the pitch falls. This term alone moves no energy between modes; the gong paper says the same of Berger's model.</p>
+
+<h3>Coupling gives the swell</h3>
+<p>The second term pushes mode m with −s²φ·γ·(va<sub>m</sub> + uc<sub>m</sub>). That is a product of three sums over all modes, so it contains every sum and difference of three modal frequencies. Wherever one of those lands near another mode, that mode is driven. Low modes feed middle modes, which feed higher ones: a cascade. The weights a are flat (a displacement at a point) and c grow with frequency. An early prototype showed why two different weightings are needed: with a = c the swell came only with a glide of more than half an octave, with the pair above it came with a quarter of a semitone.</p>
+<figure><img src="figures/swell.png" alt="High-frequency build-up over time"><figcaption>Energy above 2 kHz and spectral centroid for the four renders of figure 1. Soft strike: the high band rises 15 dB and peaks at 0.50 s. Medium: 14 dB, 0.38 s. Hard: 15 dB, 0.19 s, with the spectral centroid reaching 2953 Hz. Shimmer off: the band never rises above −74 dB.</figcaption></figure>
+
+<h3>Curvature flips the glide</h3>
+<p>The third term is what a dome does. It makes φ contain q₁ itself, so the force gains products of <em>two</em> amplitudes. Such a term treats up and down differently and makes the lowest mode softer at large amplitude, so the pitch starts flat and rises. It also adds a constant stiffness 4s²β² to the lowest mode, which would detune it; the model subtracts the same amount from ω₁² so the final pitch stays put. Writing χ for the fraction of the lowest mode's stiffness that comes from the dome, a one-mode calculation puts the change from falling to rising at χ = 0.2.</p>
+<figure><img src="figures/glide.png" alt="Pitch glide against curvature"><figcaption>Left: fundamental against time for five curvature settings; the starting offset goes +74, +16, −56, −153, −308 cents and all end at 80.00 Hz. Right: the two opera-gong presets, one flat and one domed (curvature 0.38), starting +126 and −274 cents from their final pitch.</figcaption></figure>
+
+<h2>4. Stepping it in time without blowing up</h2>
+<p>A nonlinear feedback loop around 100 lightly damped resonators is easy to make unstable. The remedy from the gong paper is to treat ψ as a variable in its own right and discretise so that a discrete energy can only fall. With time step k, κ<sub>m</sub> = 4 sin²(ω<sub>m</sub>k/2) and the powers of k, and a factor ½ in g, absorbed into ψ, g and f:</p>
+<div class="eq">q<sup>n+1</sup> − 2q<sup>n</sup> + q<sup>n−1</sup> = −κ q<sup>n</sup> − σk (q<sup>n+1</sup> − q<sup>n−1</sup>) − (ψ<sup>n+½</sup> + ψ<sup>n−½</sup>) g<sup>n</sup> + e f<sup>n</sup></div>
+<div class="eq">ψ<sup>n+½</sup> = ψ<sup>n−½</sup> + g<sup>n</sup> · (q<sup>n+1</sup> − q<sup>n−1</sup>)</div>
+<p>The choice of κ makes each mode ring at exactly ω<sub>m</sub>, at any frequency below Nyquist. Multiply the first line by (q<sup>n+1</sup> − q<sup>n−1</sup>), sum over modes, and everything telescopes:</p>
+<div class="eq">E<sup>n+½</sup> = |q<sup>n+1</sup> − q<sup>n</sup>|² + Σ κ<sub>m</sub> q<sub>m</sub><sup>n+1</sup> q<sub>m</sub><sup>n</sup> + (ψ<sup>n+½</sup>)² &nbsp;≥ 0, &nbsp;&nbsp; E<sup>n+½</sup> − E<sup>n−½</sup> = −Σ σ<sub>m</sub>k (q<sub>m</sub><sup>n+1</sup> − q<sub>m</sub><sup>n−1</sup>)² ≤ 0</div>
+<p>The energy is non-negative and never grows once the strike is over, whatever g is. That holds for any strength of nonlinearity, so there is no stability limit to respect. Because φ is exactly quadratic, ψ<sup>n+½</sup> also equals φ evaluated between the two neighbouring states, so in exact arithmetic it does not drift.</p>
+<p>The unknown q<sup>n+1</sup> appears on both sides, but only through the single number g·(q<sup>n+1</sup> − q<sup>n−1</sup>). The matrix to invert is a diagonal plus one outer product, D + g gᵀ, and that has a closed form. The whole update is two passes over the modes:</p>
+<figure>
+<svg viewBox="0 0 760 262" role="img" aria-label="Per-sample update">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6770"/></marker></defs>
+<g fill="#fff" stroke="#1f2933" stroke-width="1.3"><rect x="10" y="30" width="320" height="160" rx="8"/><rect x="430" y="30" width="320" height="160" rx="8"/></g>
+<g stroke="#5b6770" stroke-width="1.5" fill="none" marker-end="url(#a2)"><path d="M330 150 H428"/><path d="M590 190 V228 H170 V192"/></g>
+<text x="170" y="20" text-anchor="middle" font-weight="600">Pass 1: predict</text><text x="590" y="20" text-anchor="middle" font-weight="600">Pass 2: correct and measure</text>
+<text x="24" y="58">gₘ = s (τ λₘqₘ + ½γ (v aₘ + u cₘ) + bₘ)</text><text x="24" y="80">pₘ = (−κₘqₘ + 2dₘ + eₘ f) / (1 + σₘk)</text><text x="24" y="102">G = Σ gₘ² / (1 + σₘk),   B = Σ gₘ pₘ</text><text class="m" x="24" y="134">pₘ is the plain resonator step; g uses the</text><text class="m" x="24" y="150">read-outs u, v from the previous sample</text>
+<text x="380" y="118" text-anchor="middle">c = </text><text x="380" y="138" text-anchor="middle" class="m">(2ψ + B) / (1 + G)</text>
+<text x="444" y="58">Δₘ = pₘ − c gₘ / (1 + σₘk)</text><text x="444" y="80">dₘ ← Δₘ − dₘ,   qₘ ← qₘ + dₘ</text><text x="444" y="102">out = Σ oₘ Δₘ</text><text x="444" y="124">u = Σ aₘqₘ,  v = Σ cₘqₘ,  ψ ← ψ + Σ gₘΔₘ</text><text class="m" x="444" y="152">one scalar c corrects every mode; the same</text><text class="m" x="444" y="168">loop gathers the read-outs for the next sample</text>
+<text class="m" x="380" y="250" text-anchor="middle">next sample.  d is the last change of q;  Δ = next q − previous q, proportional to velocity</text>
+</svg>
+<figcaption>One sample of the engine. With c = 0 it is an ordinary resonator bank. The nonlinearity adds a handful of dot products and one division per sample, however the terms of φ are chosen.</figcaption></figure>
+
+<h3>What single precision needs</h3>
+<p>The proof assumes exact arithmetic. With 32-bit floats three things had to be added, each found by driving the engine far outside its musical range (28 settings, up to 750 times the largest shimmer the controls allow):</p>
+<ul>
+<li><b>A limit on G.</b> When G is huge the correction subtracts two nearly equal vectors and the digits run out. If G exceeds 10⁵, g is scaled down for that sample. The energy identity holds for any g, so this costs accuracy, not stability.</li>
+<li><b>Three sums in double precision.</b> G, B and Σ g<sub>m</sub>Δ<sub>m</sub> are accumulated as 64-bit floats. With 32-bit sums the energy wandered by up to 2·10⁻⁵ of its peak per sample at the extreme settings.</li>
+<li><b>Pulling ψ back.</b> ψ is advanced step by step, but because φ is quadratic it is also known directly from the two latest states. After each sample ψ is moved as close to that direct value as it can go without raising ψ². Without this, ψ could drift to the wrong sign and hold the plate in a bent position that never decayed.</li>
+</ul>
+<p>With all three, the largest rise of the energy in any one sample, over the whole grid and as a fraction of its peak, is 0, and after 20 s no setting holds more than 9e−14 of its peak energy.</p>
+
+<h2>5. A temple bell from the same engine</h2>
+<p>The bell struck on New Year's Eve (除夜の鐘) is close to the opposite of a tam-tam. It is thick, so it stays linear: no glide, no swell. What makes its sound is in the linear part, and three things matter.</p>
+<ul>
+<li><b>Few, widely spaced partials.</b> Measurements of Japanese temple bells are reported as partial ratios near 2 : 5 : 7 : 9 : 11 : 13 : 16, far from a harmonic series. The mode table is that list instead of the plate formula.</li>
+<li><b>Beats (うなり).</b> A perfectly round bell has every mode twice, at the same frequency. The striking seat, the bosses and casting flaws break the symmetry, so each pair splits by a fraction of a hertz and the two beat against each other. In the model every partial is a pair of resonators detuned by a small ratio, and the strike excites both.</li>
+<li><b>Three phases.</b> The strike sound (アタリ) dies in about a second, the strong middle (オシ) lasts several seconds, and the hum (オクリ) lingers for most of a minute. The two-parameter decay law already does this: high partials fade fast, the fundamental slowly.</li>
+</ul>
+<figure><img src="figures/temple_bell.png" alt="Temple bell spectrogram and band levels"><figcaption>The 110 Hz temple-bell preset: 17 partial pairs, 34 resonators. The fundamental beats every 1.13 s with a depth of 7 dB and takes 39 s to fall 60 dB; the band above 900 Hz takes 7.7 s. The 70 Hz preset beats every 1.78 s.</figcaption></figure>
+<p>A deeper voice for either instrument comes from two controls. Pitch moves everything down. <em>Tone</em> tilts the output toward the low modes: the pickup reads each mode's velocity, which favours high frequencies, and the tilt scales mode m's output by (ω₁/ω<sub>m</sub>)<sup>tilt</sup>, with 1 meaning displacement. The deep tam-tam at the top uses 45 Hz and a tilt of 0.4; its energy above 1 kHz sits at −21 dB (hard strike) to −25 dB (soft) relative to the total, against −10 dB for the first tam-tam.</p>
+<p class="note">The partial ratios come from summaries of the literature (Ono and Teshima 1934; Rossing 1989); I could not open the papers themselves. The partials above the seventh are my own continuation, added so the strike has some brightness. Treat the table as a starting point to tune by ear.</p>
+
+<h2>6. Controls</h2>
+<div class="tbl"><table>
+<tr><th>Control</th><th>In the model</th><th>What you hear</th></tr>
+<tr><td>Pitch</td><td>f₀, scales every ω<sub>m</sub></td><td>Size of the instrument</td></tr>
+<tr><td>Shape</td><td>Mode table: plate with aspect ratio α, or temple bell</td><td>Gong and small bright bell, or temple bell</td></tr>
+<tr><td>Beat</td><td>Detuning of each partial pair (bell shapes)</td><td>Speed of the うなり</td></tr>
+<tr><td>Tone</td><td>Output tilt, 0 (velocity) to 1 (displacement)</td><td>Bright to deep</td></tr>
+<tr><td>Decay, damping</td><td>T60 at 0 Hz and at 5 kHz (the second never longer than the first)</td><td>Ring time; how fast the top fades</td></tr>
+<tr><td>Mallet</td><td>Pulse length T, 0.2 to 8 ms</td><td>Hard and bright to soft and dark</td></tr>
+<tr><td>Strike position</td><td>Weights e<sub>m</sub></td><td>Which partials speak</td></tr>
+<tr><td>Strike strength</td><td>Pulse height F</td><td>Loudness, and how nonlinear everything gets</td></tr>
+<tr><td>Tension</td><td>τ, 0 to 3</td><td>Downward glide</td></tr>
+<tr><td>Shimmer</td><td>γ, 0 to 40</td><td>Swell, up to a crash</td></tr>
+<tr><td>Curvature</td><td>χ, 0 to 0.85</td><td>Glide direction: falling, none near 0.2, rising</td></tr>
+<tr><td>Modes</td><td>M, 8 to 128</td><td>Detail against CPU</td></tr>
+<tr><td>Stereo spread</td><td>How far the second pickup is from the first</td><td>Mono to wide</td></tr>
+</table></div>
+<p>A Christmas bell is the same engine with a high pitch, a short pulse, long decay and shimmer at zero. A tam-tam is a low pitch, a soft mallet and shimmer up. A temple bell is the bell table at a low pitch with a very long decay.</p>
+
+<h2>7. Cost, and what is not known yet</h2>
+<p>On an Apple Silicon laptop the engine takes 2.1 ns per mode per sample with the nonlinear term and 0.6 ns without: the 96-mode tam-tam runs 105 times faster than real time. Its whole state is 6768 bytes for up to 128 modes. None of this has been run on a Cortex-M7, so how many modes a Daisy Seed or an NTS-1 mkII can carry is not known yet.</p>
+<ul>
+<li>The reduction to one quadratic form is my own simplification of the von Kármán energy. It has not been compared with a full plate simulation or with recordings.</li>
+<li>The three double-precision sums are cheap on a CPU with a double-precision floating-point unit and expensive on one without. A port to a single-precision target has to revisit them.</li>
+<li>Brightness depends a little on the mode budget: the tam-tam's peak level above 2 kHz is −10.8 dB with 32 modes, −10.5 dB with 64 and −13.2 dB with 96.</li>
+<li>The signal is chaotic once the shimmer is on: a tiny change of any setting gives a different waveform with the same character, and the swell figures move by a decibel or two.</li>
+<li>With strong curvature and a hard strike the fundamental is briefly not a single partial at all.</li>
+<li>The small bright bell reuses plate modes. The temple-bell table rests on ratios I could not check against the papers (section 5).</li>
+</ul>
+
+<h2>Sources</h2>
+<ul>
+<li>S. Bilbao, C. Webb, Z. Wang, M. Ducceschi, <a href="https://www.dafx.de/paper-archive/2023/DAFx23_paper_19.pdf">Real-Time Gong Synthesis</a>, DAFx 2023: plate model, strike pulse, loss law, the energy-quadratised explicit scheme.</li>
+<li>A. Chaigne, C. Touzé, O. Thomas, <a href="https://perso.ensta-paris.fr/~touze/PDF/ChaosGong.pdf">Nonlinear vibrations and chaos in gongs and cymbals</a>, Acoust. Sci. &amp; Tech. 26(5), 2005: glide direction, quadratic and cubic coupling, the route to chaos.</li>
+<li>É. Gillet, <a href="https://github.com/pichenettes/eurorack/blob/master/rings/dsp/resonator.cc">Rings resonator</a> (MIT): the linear modal bank and its parameterisation.</li>
+</ul>
+</main></body></html>

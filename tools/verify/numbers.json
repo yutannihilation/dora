@@ -1,0 +1,73 @@
+{
+  "linear_pitch_hz": 80.0,
+  "stress_points": 28,
+  "stress_worst_rise": 0.0,
+  "stress_worst_end": 9.22e-14,
+  "glide_start_cents": {
+    "0.0": 74,
+    "0.2": 16,
+    "0.4": -56,
+    "0.6": -153,
+    "0.8": -308
+  },
+  "glide_final_cents": {
+    "0.0": 0.0,
+    "0.2": -0.0,
+    "0.4": -0.0,
+    "0.6": -0.0,
+    "0.8": -0.1
+  },
+  "swell": {
+    "soft": {
+      "rise_db": 15.35,
+      "peak_s": 0.5,
+      "level_db": -20.38,
+      "centroid_hz": 297.66
+    },
+    "medium": {
+      "rise_db": 14.43,
+      "peak_s": 0.38,
+      "level_db": -13.22,
+      "centroid_hz": 1068.48
+    },
+    "hard": {
+      "rise_db": 15.43,
+      "peak_s": 0.19,
+      "level_db": -6.95,
+      "centroid_hz": 2953.0
+    },
+    "none": {
+      "level_db": -73.9
+    }
+  },
+  "mode_count_level_db": {
+    "32": -10.8,
+    "64": -10.5,
+    "96": -13.2
+  },
+  "cost_ns": 2.06,
+  "cost_linear_ns": 0.61,
+  "realtime_factor": 105,
+  "state_bytes": 6768,
+  "temple_bell": {
+    "beat_s": 1.13,
+    "depth_db": 7.4,
+    "t60_s": 38.8,
+    "t60_high_s": 7.7
+  },
+  "great_temple_bell": {
+    "beat_s": 1.78,
+    "depth_db": 7.1
+  },
+  "deep_share_db": {
+    "soft": -25.3,
+    "hard": -21.3
+  },
+  "tamtam_share_db": -9.7,
+  "opera": {
+    "opera-gong-falling": 126,
+    "opera-gong-rising": -274
+  },
+  "tamtam_modes": 96,
+  "temple_bell_modes": 34
+}
