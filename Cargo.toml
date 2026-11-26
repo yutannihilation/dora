@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/dora-core", "crates/dora-cli", "crates/dora-play"]
+members = ["crates/dora-core", "crates/dora-cli", "crates/dora-play", "crates/dora-tutorial"]
 resolver = "2"
 
 [workspace.package]

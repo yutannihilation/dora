@@ -1,0 +1,9 @@
+[package]
+name = "dora-tutorial"
+description = "Step-by-step physical modeling tutorial examples for dora"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+dora-core = { path = "../dora-core" }

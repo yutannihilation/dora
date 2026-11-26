@@ -1,0 +1,41 @@
+[project]
+site_name = "dora"
+site_description = "Physical modeling gong, tam-tam, and temple-bell synthesis in Rust"
+site_url = "https://yutannihilation.github.io/dora/"
+repo_url = "https://github.com/yutannihilation/dora"
+repo_name = "yutannihilation/dora"
+
+nav = [
+    { "Home" = "index.md" },
+    { "Tutorial" = [
+        "tutorial/index.md",
+        { "1. Mass on a Spring" = "tutorial/01-mass-spring.md" },
+        { "2. Linear Plate" = "tutorial/02-linear-plate.md" },
+        { "3. Tension & Pitch Glide" = "tutorial/03-pitch-glide.md" },
+        { "4. Coupling & Shimmer" = "tutorial/04-shimmer-cascade.md" },
+        { "5. Curvature & Rising Pitch" = "tutorial/05-domed-gong.md" },
+        { "6. Completing the Instrument" = "tutorial/06-full-gong.md" },
+    ] },
+]
+
+extra_javascript = [
+    "javascripts/mathjax.js",
+    "https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js",
+]
+
+[project.theme]
+variant = "modern"
+features = [
+    "navigation.instant",
+    "navigation.sections",
+    "navigation.top",
+    "content.code.copy",
+]
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+"pymdownx.arithmatex" = { generic = true }
+"pymdownx.highlight" = { anchor_linenums = true }
+"pymdownx.superfences" = {}

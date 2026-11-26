@@ -37,8 +37,9 @@ cargo run --release -p dora-cli -- render --preset tam-tam --set pitch=50 --set 
 | `crates/dora-core` | The engine. `no_std`, no allocation, `f32` state: meant to be carried to a microcontroller. |
 | `crates/dora-cli` | Renders WAV files, prints mode tables, benchmarks, and runs the stability stress grid. |
 | `crates/dora-play` | A window with sliders, playing through the default audio device. |
+| `crates/dora-tutorial` | Six standalone Rust examples walking through the physical model from scratch (`01_mass_spring` to `06_full_gong`). |
 | `tools/verify` | Python scripts that measure the engine and regenerate the figures, clips and numbers of the theory page. |
-| `docs` | The theory page: `theory.tpl.html` is the source, `theory.html` is built from it. |
+| `docs` | Step-by-step Markdown tutorial (`docs/tutorial/`) and theory page (`theory.tpl.html` → `theory.html`), built with Zensical. |
 
 ## Checking it
 
@@ -60,7 +61,19 @@ uv run --with numpy --with scipy --with matplotlib tools/verify/figs.py
 python3 tools/verify/build_docs.py
 ```
 
-Commit the rebuilt `docs/` and push to `main`: `.github/workflows/pages.yml` publishes the page to GitHub Pages (set Settings → Pages → Source to "GitHub Actions" once).
+Commit the rebuilt `docs/` and push to `main`: `.github/workflows/pages.yml` builds and publishes the documentation site (tutorial + `theory.html`) with [Zensical](https://zensical.org/) to GitHub Pages (set Settings → Pages → Source to "GitHub Actions" once).
+
+Preview the tutorial site locally:
+
+```bash
+uv run --with zensical zensical serve
+```
+
+Run any step-by-step tutorial example:
+
+```bash
+cargo run --release -p dora-tutorial --example 01_mass_spring
+```
 
 ## Limits
 
