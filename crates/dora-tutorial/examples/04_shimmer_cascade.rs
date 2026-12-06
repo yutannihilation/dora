@@ -8,10 +8,10 @@
 //! Writes `out/tutorial/04_shimmer_soft.wav` and `out/tutorial/04_shimmer_hard.wav`,
 //! and prints the high-frequency (> 2 kHz) energy over time to show the swell.
 
-use std::f32::consts::PI;
+use std::f32::consts::{LN_10, PI};
 
 const SAMPLE_RATE: f32 = 48_000.0;
-const LN_1000: f32 = 6.907_755_4;
+const LN_1000: f32 = 3.0 * LN_10;
 const DAMPING_REF_HZ: f32 = 5_000.0;
 
 struct ShimmerPlate {

@@ -6,10 +6,10 @@
 //! Writes `out/tutorial/01_mass_spring.wav` and prints the discrete energy
 //! over time to verify that the oscillator never gains energy after the strike.
 
-use std::f32::consts::PI;
+use std::f32::consts::{LN_10, PI};
 
 const SAMPLE_RATE: f32 = 48_000.0;
-const LN_1000: f32 = 6.907_755_4; // ln(1000) ≈ 6.908, so e^(-σ·T60) = 1/1000 (-60 dB)
+const LN_1000: f32 = 3.0 * LN_10; // ln(10³) ≈ 6.908, so e^(-σ·T60) = 1/1000 (-60 dB)
 
 struct Oscillator {
     /// Stiffness coefficient: κ = 4 · sin²(π · f / sr), exact frequency tuning.

@@ -8,10 +8,10 @@
 //! Writes `out/tutorial/05_opera_falling.wav` (χ = 0.0) and
 //! `out/tutorial/05_opera_rising.wav` (χ = 0.45).
 
-use std::f32::consts::PI;
+use std::f32::consts::{LN_10, PI};
 
 const SAMPLE_RATE: f32 = 48_000.0;
-const LN_1000: f32 = 6.907_755_4;
+const LN_1000: f32 = 3.0 * LN_10;
 const DAMPING_REF_HZ: f32 = 5_000.0;
 
 struct DomedPlate {

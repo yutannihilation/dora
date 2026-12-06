@@ -10,7 +10,7 @@
 use crate::modes;
 use crate::params::Params;
 use crate::MAX_MODES;
-use core::f32::consts::PI;
+use core::f32::consts::{LN_10, PI};
 use libm::{powf, roundf, sinf, sqrtf};
 
 /// Largest allowed value of g·D⁻¹·g. Above it the correction loses too many
@@ -19,7 +19,7 @@ const CONDITION_LIMIT: f64 = 1.0e5;
 /// Frequency at which `Params::damping_s` applies.
 const DAMPING_REFERENCE_HZ: f32 = 5000.0;
 /// ln(1000): a decay rate σ gives T60 = ln(1000) / σ.
-const LN_1000: f32 = 6.907_755_4;
+const LN_1000: f32 = 3.0 * LN_10;
 /// Output level of the lowest mode after a strike of velocity 1.
 const OUTPUT_LEVEL: f32 = 0.25;
 /// Below this amplitude the instrument is treated as silent and stops computing.

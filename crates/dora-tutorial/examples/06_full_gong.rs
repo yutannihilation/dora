@@ -9,10 +9,10 @@
 //! 3. Using `dora_core::Gong` directly and verifying its energy balance.
 
 use dora_core::{Gong, PRESETS};
-use std::f32::consts::PI;
+use std::f32::consts::{LN_10, PI};
 
 const SAMPLE_RATE: f32 = 48_000.0;
-const LN_1000: f32 = 6.907_755_4;
+const LN_1000: f32 = 3.0 * LN_10;
 const DAMPING_REF_HZ: f32 = 5_000.0;
 
 /// Partial ratios of a Japanese temple bell relative to its fundamental.

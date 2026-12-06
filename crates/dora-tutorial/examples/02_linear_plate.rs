@@ -6,10 +6,10 @@
 //! Writes `out/tutorial/02_plate_soft.wav` (4 ms felt mallet) and
 //! `out/tutorial/02_plate_hard.wav` (0.3 ms hard beater).
 
-use std::f32::consts::PI;
+use std::f32::consts::{LN_10, PI};
 
 const SAMPLE_RATE: f32 = 48_000.0;
-const LN_1000: f32 = 6.907_755_4;
+const LN_1000: f32 = 3.0 * LN_10;
 const DAMPING_REF_HZ: f32 = 5_000.0;
 
 struct Mode {
