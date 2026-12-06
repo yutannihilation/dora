@@ -58,7 +58,7 @@ Notice that the update equation only ever needs the *changes* in displacement. D
 - $d^n = q^n - q^{n-1}$ (the last one-sample step, stored as state)
 - $\Delta^n = q^{n+1} - q^{n-1}$ (the two-sample centered step, proportional to velocity)
 
-Then the second difference simplifies to $q^{n+1} - 2q^n + q^{n-1} = \Delta^n - 2d^n$, and our update becomes a single clean line:
+Then the second difference simplifies to $q^{n+1} - 2q^n + q^{n-1} = \Delta^n - 2d^n$. Absorbing the constant $k^2$ into $f^n$ (redefining $k^2 f^n \to f^n$, since it only scales the driving force amplitude), our update becomes a single clean line:
 
 $$
 (1 + \sigma k)\,\Delta^n = -\kappa\, q^n + 2d^n + f^n
