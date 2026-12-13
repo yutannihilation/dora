@@ -23,11 +23,7 @@ pub fn write_wav_mono(path: &str, sample_rate: u32, samples: &[f32]) -> io::Resu
 /// Normalizes a stereo buffer pair to peak at -3 dBFS (≈ 0.707) and writes a 32-bit float WAV.
 pub fn write_wav_stereo(path: &str, sample_rate: u32, left: &[f32], right: &[f32]) -> io::Result<()> {
     let frames = left.len().min(right.len());
-    let peak = left[..frames]
-        .iter()
-        .chain(right[..frames].iter())
-        .map(|s| s.abs())
-        .fold(0.0f32, f32::max);
+    let peak = left[..frames].iter().chain(right[..frames].iter()).map(|s| s.abs()).fold(0.0f32, f32::max);
     let gain = if peak > 1.0e-12 { 0.707 / peak } else { 1.0 };
     write_wav(path, sample_rate, 2, frames, |w| {
         for i in 0..frames {

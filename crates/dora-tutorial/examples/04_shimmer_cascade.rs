@@ -197,8 +197,7 @@ fn run_strike(label: &str, velocity: f32, shimmer: f32, out_path: &str) {
         }
     }
 
-    dora_tutorial::write_wav_stereo(out_path, SAMPLE_RATE as u32, &left, &right)
-        .expect("failed to write WAV");
+    dora_tutorial::write_wav_stereo(out_path, SAMPLE_RATE as u32, &left, &right).expect("failed to write WAV");
     println!("Wrote {out_path}");
 }
 

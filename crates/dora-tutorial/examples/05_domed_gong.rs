@@ -188,8 +188,7 @@ fn run_opera(label: &str, tension: f32, shimmer: f32, curvature: f32, velocity: 
     println!(
         "{label} (curvature = {curvature:.2}): start = {start_hz:5.1} Hz ({start_cents:+4.0} cents) -> end = {end_hz:5.1} Hz ({end_cents:+4.0} cents)"
     );
-    dora_tutorial::write_wav_stereo(path, SAMPLE_RATE as u32, &left, &right)
-        .expect("failed to write WAV");
+    dora_tutorial::write_wav_stereo(path, SAMPLE_RATE as u32, &left, &right).expect("failed to write WAV");
 }
 
 fn main() {

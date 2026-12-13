@@ -123,8 +123,7 @@ fn render_plate(mallet_ms: f32, out_path: &str) {
         right[n] = r;
     }
 
-    dora_tutorial::write_wav_stereo(out_path, SAMPLE_RATE as u32, &left, &right)
-        .expect("failed to write WAV");
+    dora_tutorial::write_wav_stereo(out_path, SAMPLE_RATE as u32, &left, &right).expect("failed to write WAV");
     println!("Wrote {out_path} (mallet = {mallet_ms} ms)");
 }
 

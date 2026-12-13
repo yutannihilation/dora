@@ -84,8 +84,7 @@ fn render_scratch_temple_bell(path: &str) {
         right[n] = r;
     }
 
-    dora_tutorial::write_wav_stereo(path, SAMPLE_RATE as u32, &left, &right)
-        .expect("failed to write WAV");
+    dora_tutorial::write_wav_stereo(path, SAMPLE_RATE as u32, &left, &right).expect("failed to write WAV");
     println!("Wrote {path} (from-scratch 14-mode beating temple bell)");
 }
 
@@ -99,9 +98,7 @@ fn render_full_dora_gong(path: &str) {
     let mode_count = gong.mode_count();
     let f_min = gong.mode_frequency(0).unwrap();
     let f_max = gong.mode_frequency(mode_count - 1).unwrap();
-    println!(
-        "dora-core tam-tam: {mode_count} ERB-selected modes spanning {f_min:.1} Hz .. {f_max:.1} Hz"
-    );
+    println!("dora-core tam-tam: {mode_count} ERB-selected modes spanning {f_min:.1} Hz .. {f_max:.1} Hz");
 
     let total_samples = (8.0 * SAMPLE_RATE) as usize;
     let mut left = vec![0.0f32; total_samples];
@@ -109,8 +106,7 @@ fn render_full_dora_gong(path: &str) {
     gong.process(&mut left, &mut right);
 
     println!("Final discrete energy after 8 s: {:.3e}", gong.energy());
-    dora_tutorial::write_wav_stereo(path, SAMPLE_RATE as u32, &left, &right)
-        .expect("failed to write WAV");
+    dora_tutorial::write_wav_stereo(path, SAMPLE_RATE as u32, &left, &right).expect("failed to write WAV");
     println!("Wrote {path} (full dora-core tam-tam)");
 }
 

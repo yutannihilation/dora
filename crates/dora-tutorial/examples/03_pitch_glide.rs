@@ -190,7 +190,6 @@ fn main() {
     println!("Max post-strike energy rise in any sample: {max_rise:.3e}");
 
     let path = "out/tutorial/03_pitch_glide.wav";
-    dora_tutorial::write_wav_stereo(path, SAMPLE_RATE as u32, &left, &right)
-        .expect("failed to write WAV");
+    dora_tutorial::write_wav_stereo(path, SAMPLE_RATE as u32, &left, &right).expect("failed to write WAV");
     println!("Wrote {path}");
 }
