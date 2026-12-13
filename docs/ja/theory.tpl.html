@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ゴング合成の理論</title>
+<style>
+:root{--ink:#1f2933;--mute:#5b6770;--line:#d9dee3;--bg:#fbfaf7;--card:#fff;--acc:#c2410c;--acc2:#0f766e}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 -apple-system,"Hiragino Sans","Yu Gothic UI","Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 80px}
+nav.top{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:20px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+nav.top a{color:var(--acc);text-decoration:none}nav.top a:hover{text-decoration:underline}
+nav.top .lang{color:var(--mute)}nav.top .lang strong{color:var(--ink)}
+h1{font-size:28px;line-height:1.3;margin:0 0 8px}h2{font-size:20px;margin:44px 0 8px;padding-top:12px;border-top:1px solid var(--line)}h3{font-size:16px;margin:24px 0 4px}
+p.lead{color:var(--mute);font-size:16.5px;margin-top:0}
+figure{margin:20px 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
+figure img,figure svg{display:block;width:100%;height:auto}figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.eq{font-family:"STIX Two Math","Cambria Math",Georgia,serif;font-size:18px;background:var(--card);border-left:3px solid var(--acc);padding:10px 14px;margin:14px 0;overflow-x:auto;white-space:nowrap}
+.eq small{font-family:inherit;color:var(--mute);font-size:14px;margin-left:18px}
+code,pre{font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace}pre{background:#20262d;color:#e6e9ec;padding:14px;border-radius:8px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}.audio{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:14px 0}
+.audio div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px}.audio audio{width:100%;margin-top:6px}
+.note{background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:10px 14px;font-size:14.5px}
+svg text{font:13px -apple-system,"Hiragino Sans","Yu Gothic UI","Segoe UI",sans-serif;fill:#1f2933}svg .m{fill:#5b6770;font-size:12px}
+</style></head><body><main>
+<nav class="top"><a href="./">← dora ドキュメントへ戻る</a><span class="lang"><a href="../theory.html" hreflang="en">English</a> / <strong>日本語</strong></span></nav>
+
+<h1>ゴングの音をどう合成するか</h1>
+<p class="lead">レゾネーターを並べるとベルの音になります。すべてのレゾネーターから計算し、すべてのレゾネーターへ戻すたった1つのスカラー値を足すだけで、ベルはゴングに変わります。このページではその理由を説明し、アルゴリズムを導出し、このリポジトリのエンジンで実測したデータを示します。</p>
+
+<div class="audio">
+<div>タムタム（弱打）{{AUDIO:tam-tam-soft}}</div><div>タムタム（中打）{{AUDIO:tam-tam-medium}}</div><div>タムタム（強打）{{AUDIO:tam-tam-hard}}</div>
+<div>低音タムタム（弱打）{{AUDIO:deep-tam-tam-soft}}</div><div>低音タムタム（強打）{{AUDIO:deep-tam-tam-hard}}</div><div>同じタムタム（シマーなし）{{AUDIO:tam-tam-no-shimmer}}</div>
+<div>梵鐘（除夜の鐘）、110 Hz{{AUDIO:temple-bell}}</div><div>大梵鐘、70 Hz{{AUDIO:great-temple-bell}}</div><div>小型の明るいベル{{AUDIO:bell}}</div>
+<div>京劇ゴング（ピッチ下降）{{AUDIO:opera-gong-falling}}</div><div>京劇ゴング（ピッチ上昇）{{AUDIO:opera-gong-rising}}</div><div>クラッシュ{{AUDIO:crash}}</div>
+</div>
+<p class="note">このページの音声クリップとエンジン計測値はすべて本リポジトリのコードから生成されています。<code>tools/verify/figs.py</code> が音声と音のグラフをレンダリングし（モード形状・打撃パルス・減衰則は数式から描画）、<code>tools/verify/verify.py</code> が数値を計測しています。計測値はモデルの振る舞いを示しますが、良い音かどうかを決めるのはあなたの耳です。</p>
+
+<h2>1. ベルにはなく、ゴングにあるもの</h2>
+<p>ベルは弱く叩いても強く叩いても、音量が大きくなるだけで同じ部分音が鳴ります。一方ゴングは、叩く強さによって音色そのものが変化します。次の3つの現象が起き、モデルはそのすべてを再現する必要があります。</p>
+<ul>
+<li><b>多数の非調和部分音。</b> 薄い金属板には、互いに整数倍ではない周波数の振動モードが可聴帯域に何百も存在します。</li>
+<li><b>ピッチグライド。</b> 京劇ゴングは打撃後にピッチが滑らかに変化します。大きく平らなものは最大で3半音ほど下がり、小さくドーム状のものは逆に上がります。</li>
+<li><b>スウェル（膨らみ）。</b> タムタムを柔らかいマレットで叩くと、最初は暗い音で始まります。続く数百ミリ秒のあいだに低域モードから高域モードへエネルギーが移り、音がシマーへと花開きます（強く叩けばクラッシュ音になります）。</li>
+</ul>
+<p>1つ目は線形物理です。残りの2つは、板がその厚みと同じくらい大きく振動し、その振幅では曲がるだけでなく金属が引き伸ばされるために起こります。この「伸び」が非線形な復元力になります。</p>
+<figure><img src="{{IMG:spectrograms.png}}" alt="同じ板の4つのスペクトログラム"><figcaption>{{N:tamtam_modes:d}} モードの 62 Hz の板。シマー項をオフにすると叩かれた低域モードだけが鳴ります。オンにすると打撃の後に高域が埋まっていき、打撃が強いほど速く遠くまで広がります。各パネルは自身のピークで正規化されています。</figcaption></figure>
+
+<h2>2. 線形部分：板は独立した振動子の集まり</h2>
+<p>薄い板の微小振動は線形波動方程式に従います。こうした系には、固有の周波数でその場で揺れる形である<em>モード</em>が存在します。周囲が単純支持された長方形板では、モード形状はサイン波の積になり、周波数はモード番号の2乗に従います。</p>
+<div class="eq">f<sub>mn</sub> = f₀ · (m² + n²/α²) / (1 + 1/α²)<small>α = アスペクト比, m, n = 1, 2, 3 …</small></div>
+<figure><img src="{{IMG:shapes.png}}" alt="6つのモード形状"><figcaption>α = 1.37 の板の低い方から6つのモード形状と、基本周波数に対する周波数比。赤と青は逆向きに動き、白い線は静止したままです。</figcaption></figure>
+<p>板の動きをこれらの形状の和として書き、それぞれに時間変化する振幅 q<sub>m</sub>(t) を掛けます。すると各振幅は減衰するバネ質点の方程式に従い、モード同士は互いにまったく結びつきません。</p>
+<div class="eq">q̈<sub>m</sub> + 2σ<sub>m</sub> q̇<sub>m</sub> + ω<sub>m</sub>² q<sub>m</sub> = e<sub>m</sub> · f(t)</div>
+<p>ここで ω<sub>m</sub> = 2πf<sub>m</sub>、σ<sub>m</sub> は減衰率、f(t) はマレットの力、e<sub>m</sub> は打撃点におけるモード形状 m の値です。静止線（節線、e<sub>m</sub> = 0）の上を叩くとそのモードは鳴らないため、叩く位置で音色が変わります。出力は、ピックアップ点における別の重み付き和として取り出します。</p>
+<p>これが<b>モーダルシンセシス</b>であり、Mutable Instruments Rings のレゾネーターが行っていることそのものです（最大64個のバンドパスフィルターが1つの入力を共有し、<em>structure</em> ノブが部分音列を伸縮させ、<em>damping</em> と <em>brightness</em> が高次ほど Q を下げる割合を決め、<em>position</em> がコサインで部分音振幅を整形します）。Rings はここで止まるため、綺麗に響きますが膨らみ（スウェル）は起きません。</p>
+
+<h3>どのモードを残すか</h3>
+<p>上記の 62 Hz の板には 14 kHz 未満に 353 個のモードがあります。マイコンで計算できるのはせいぜい 32〜128 個です。低い方から順に残すだけでは 4 kHz 付近で頭打ちになってしまうため、本エンジンでは予算の下位 1/4 をそのまま残し、残りを ERB（人間の耳の臨界帯域幅）あたり一定個数になるよう間引いて、予算全体がちょうど 14 kHz に届く密度を選びます。それより狭い間隔のモードはどのみち耳には分離できません。</p>
+<figure><img src="{{IMG:modes.png}}" alt="モード選択と減衰則"><figcaption>左：板の全モードと残された {{N:tamtam_modes:d}} 個のモード。右：周波数に対する減衰時間。0 Hz と 5 kHz の T60 の2つの数値で決まり、減衰率を線形補間します：σ(f) = σ₀ + (σ₅ₖ − σ₀)·f/5000（ただし σ = ln(1000)/T60）。</figcaption></figure>
+
+<h3>打撃パルス</h3>
+<p>マレットは数ミリ秒のあいだ板に接触します。本エンジンではリアルタイムゴング論文のパルス f(t) = F·sin²(πt/T)（0 ≤ t ≤ T）を使います。長さ T がマレットの硬さに対応します。短いパルスは広いスペクトルを持ち高域モードを直接励振し、長いパルスは低域モードだけを励振して、それより上の帯域を非線形性に委ねます。</p>
+<figure><img src="{{IMG:strike.png}}" alt="打撃パルスとスペクトル"><figcaption>4 ms のフェルトマレット・パルスは 1 kHz より上をほとんど励振しません。0.3 ms のパルスは 5 kHz を超える帯域まで届きます。</figcaption></figure>
+
+<h2>3. 非線形部分：共有されるたった1つの量</h2>
+<p>板が十分大きく曲がると同時に引き伸ばされ、伸びた金属がエネルギーを蓄えます。フェップル・フォン・カルマン平板方程式では、そのエネルギーは応力の2乗の積分です。応力は2つの変位の積から作られるため、エネルギーはモード振幅の<em>二次形式</em>の2乗和になります。</p>
+<div class="eq">V′(q) = ½ Σ<sub>k</sub> ( qᵀ H<sup>k</sup> q )²</div>
+<p>各モードに働く力は −∇V′ です。すべての H<sup>k</sup> を評価すると1サンプル1項あたり M² のオーダーの計算量がかかり、これが完全モデルを重くしています。ここで用いる簡約モデルでは二次形式を<b>1つだけ</b>残し、モードに対する1回の走査だけで計算できる要素から組み立てます。</p>
+<div class="eq">φ(q) = τ · Σ<sub>m</sub> λ<sub>m</sub> q<sub>m</sub>² &nbsp;+&nbsp; γ · u · v &nbsp;+&nbsp; 2β · q₁<small>u = Σ a<sub>m</sub>q<sub>m</sub>, &nbsp; v = Σ c<sub>m</sub>q<sub>m</sub></small></div>
+<p>τ が<em>張力（tension）</em>、γ が<em>シマー（shimmer）</em>、β が<em>曲率（curvature）</em>のコントロールによって決まります。スケール係数 s は最低モードの角周波数とサンプル周期の積 ω₁k に固定されており、どのピッチでもコントロールの意味が変わらないようになっています。</p>
+<div class="eq">V′ = ½ ψ², &nbsp; ψ = s · φ(q) &nbsp;&nbsp;⟹&nbsp;&nbsp; q̈<sub>m</sub> + 2σ<sub>m</sub> q̇<sub>m</sub> + ω<sub>m</sub>² q<sub>m</sub> = e<sub>m</sub> f(t) − ψ · g<sub>m</sub>, &nbsp; g = ∇ψ</div>
+<figure>
+<svg viewBox="0 0 760 190" role="img" aria-label="二次形式を構成する3つの項">
+<g fill="none" stroke="#1f2933" stroke-width="1.5">
+<line x1="30" y1="95" x2="220" y2="95" stroke="#d9dee3"/><path d="M30 95 Q125 35 220 95" /><path d="M22 85 v20 M228 85 v20" stroke-width="3"/>
+<rect x="290" y="45" width="180" height="100" rx="3"/><line x1="340" y1="80" x2="420" y2="115" stroke="#c2410c" stroke-dasharray="4 3"/>
+<path d="M545 120 Q640 50 735 120" /><path d="M545 120 Q640 105 735 120" stroke="#d9dee3"/>
+</g>
+<g stroke="#c2410c" stroke-width="2" fill="none" marker-end="url(#ah)"><path d="M112 118 H48"/><path d="M138 118 H202"/></g><text class="m" x="125" y="134" text-anchor="middle" style="fill:#c2410c">伸び</text>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker></defs>
+<circle cx="340" cy="80" r="5" fill="#c2410c"/><circle cx="420" cy="115" r="5" fill="#0f766e"/>
+<text x="328" y="70">a</text><text x="428" y="130">c</text>
+<text x="125" y="22" text-anchor="middle" font-weight="600">張力 &nbsp; Σ λ q²</text><text x="380" y="22" text-anchor="middle" font-weight="600">結合 &nbsp; γ · u · v</text><text x="640" y="22" text-anchor="middle" font-weight="600">曲率 &nbsp; 2β · q₁</text>
+<text class="m" x="125" y="166" text-anchor="middle">固定された端の間で曲がると</text><text class="m" x="125" y="182" text-anchor="middle">板が伸びて硬く・高音になる</text>
+<text class="m" x="380" y="166" text-anchor="middle">2つの読み出し点の積が全モードを</text><text class="m" x="380" y="182" text-anchor="middle">押し、エネルギーが広がる</text>
+<text class="m" x="640" y="166" text-anchor="middle">元からあるドーム形状により</text><text class="m" x="640" y="182" text-anchor="middle">上向きと下向きが非対称になる</text>
+</svg>
+<figcaption>φ を構成する3つの要素。どれもモードにわたる和だけで計算できます。</figcaption></figure>
+
+<h3>張力がグライドを生む</h3>
+<p>重みを λ<sub>m</sub> ∝ ω<sub>m</sub> とすると、第1項は板の平均的な伸び（Berger 近似）になります。モード m の力への寄与は −2s²τφ·λ<sub>m</sub>q<sub>m</sub> で、全体の振動が大きいほど硬くなる追加のバネです。どのモードも音が大きい間はピッチが高く、減衰とともに落ち着くため、ピッチが下降します。この項だけではモード間のエネルギー移動は起きません（ゴング論文でも Berger モデルについて同様に指摘されています）。</p>
+
+<h3>結合がスウェルを生む</h3>
+<p>第2項は −s²φ·γ·(va<sub>m</sub> + uc<sub>m</sub>) でモード m を押します。これは全モードにわたる和を3つ掛けたものなので、3つのモード周波数のあらゆる和・差を含みます。そのどれかが別のモードの近くに落ちると、そのモードが駆動されます。低域モードが中域を、中域が高域を駆動するカスケードです。重み a は平坦（ある点の変位）、c は周波数とともに増加させます。初期プロトタイプで2種類の異なる重みが必要な理由がはっきりしました。a = c とすると半オクターブ以上のピッチグライドを伴わずにスウェルを起こせませんでしたが、上記のペアでは1/4半音程度のグライドでスウェルが得られました。</p>
+<figure><img src="{{IMG:swell.png}}" alt="時間経過に伴う高域の立ち上がり"><figcaption>図1の4つのレンダリングにおける 2 kHz 以上のエネルギーとスペクトル重心。弱打：高域は {{N:swell.soft.rise_db:.0f}} dB 上昇し {{N:swell.soft.peak_s:.2f}} 秒でピーク。中打：{{N:swell.medium.rise_db:.0f}} dB、{{N:swell.medium.peak_s:.2f}} 秒。強打：{{N:swell.hard.rise_db:.0f}} dB、{{N:swell.hard.peak_s:.2f}} 秒、スペクトル重心は {{N:swell.hard.centroid_hz:.0f}} Hz に到達。シマーオフ：高域は {{N:swell.none.level_db:.0f}} dB を超えることはありません。</figcaption></figure>
+
+<h3>曲率がグライドの向きを反転させる</h3>
+<p>第3項がドームの働きです。φ に q₁ そのものが含まれることで、力に振幅の<em>2乗</em>の積が現れます。こうした項は上下を非対称に扱い、最低モードを大振幅で軟化させるため、ピッチが低く始まって上昇します。同時に最低モードに一定の剛性 4s²β² が加わって音がずれてしまうため、モデルでは ω₁² から同じ量だけ差し引き、最終ピッチが動かないようにしています。最低モードの剛性のうちドームが占める割合を χ とすると、単一モード解析では下降から上昇へ切り替わる境目は χ = 0.2 になります。</p>
+<figure><img src="{{IMG:glide.png}}" alt="曲率に対するピッチグライド"><figcaption>左：5通りの曲率設定に対する基本周波数の時間変化。開始オフセットは {{N:glide_start_cents.0.0:+d}}、{{N:glide_start_cents.0.2:+d}}、{{N:glide_start_cents.0.4:+d}}、{{N:glide_start_cents.0.6:+d}}、{{N:glide_start_cents.0.8:+d}} セントと変化し、すべて {{N:linear_pitch_hz:.2f}} Hz に収束します。右：京劇ゴングの2つのプリセット（平らな板と曲率 0.38 のドーム）。最終ピッチから {{N:opera.opera-gong-falling:+d}} セントおよび {{N:opera.opera-gong-rising:+d}} セントずれて始まります。</figcaption></figure>
+
+<h2>4. 発散させずに時間発展させる</h2>
+<p>減衰の小さい100個のレゾネーターを非線形フィードバックで結ぶと、簡単に不安定になります。ゴング論文の解決策は、ψ 自体を独立した変数として扱い、離散エネルギーが決して増えないように離散化することです。時間刻みを k、κ<sub>m</sub> = 4 sin²(ω<sub>m</sub>k/2) とし、k のべき乗と g 中の係数 ½ を ψ, g, f に吸収すると次の式になります。</p>
+<div class="eq">q<sup>n+1</sup> − 2q<sup>n</sup> + q<sup>n−1</sup> = −κ q<sup>n</sup> − σk (q<sup>n+1</sup> − q<sup>n−1</sup>) − (ψ<sup>n+½</sup> + ψ<sup>n−½</sup>) g<sup>n</sup> + e f<sup>n</sup></div>
+<div class="eq">ψ<sup>n+½</sup> = ψ<sup>n−½</sup> + g<sup>n</sup> · (q<sup>n+1</sup> − q<sup>n−1</sup>)</div>
+<p>この κ の選び方により、各モードはナイキスト未満の任意の周波数で厳密に ω<sub>m</sub> で鳴ります。1行目に (q<sup>n+1</sup> − q<sup>n−1</sup>) を掛けて全モードで足し合わせると、すべてが望遠鏡和としてまとまります。</p>
+<div class="eq">E<sup>n+½</sup> = |q<sup>n+1</sup> − q<sup>n</sup>|² + Σ κ<sub>m</sub> q<sub>m</sub><sup>n+1</sup> q<sub>m</sub><sup>n</sup> + (ψ<sup>n+½</sup>)² &nbsp;≥ 0, &nbsp;&nbsp; E<sup>n+½</sup> − E<sup>n−½</sup> = −Σ σ<sub>m</sub>k (q<sub>m</sub><sup>n+1</sup> − q<sub>m</sub><sup>n−1</sup>)² ≤ 0</div>
+<p>エネルギーは非負であり、g が何であっても打撃終了後は決して増えません。これは非線形性がどれだけ強くても成り立つため、安定限界を気にする必要がありません。また φ が厳密に二次形式であるため、ψ<sup>n+½</sup> は隣り合う2状態の間で評価した φ に等しく、厳密演算ではドリフトしません。</p>
+<p>未知数 q<sup>n+1</sup> は両辺に現れますが、単一のスカラー g·(q<sup>n+1</sup> − q<sup>n−1</sup>) を通じてのみ現れます。解くべき行列は対角行列とランク1外積の和 D + g gᵀ であり、閉形式の逆行列があります。1サンプルの更新全体はモードに対する2回の走査で完結します。</p>
+<figure>
+<svg viewBox="0 0 760 262" role="img" aria-label="1サンプルあたりの更新処理">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6770"/></marker></defs>
+<g fill="#fff" stroke="#1f2933" stroke-width="1.3"><rect x="10" y="30" width="320" height="160" rx="8"/><rect x="430" y="30" width="320" height="160" rx="8"/></g>
+<g stroke="#5b6770" stroke-width="1.5" fill="none" marker-end="url(#a2)"><path d="M330 150 H428"/><path d="M590 190 V228 H170 V192"/></g>
+<text x="170" y="20" text-anchor="middle" font-weight="600">パス1：予測</text><text x="590" y="20" text-anchor="middle" font-weight="600">パス2：補正と読み出し</text>
+<text x="24" y="58">gₘ = s (τ λₘqₘ + ½γ (v aₘ + u cₘ) + bₘ)</text><text x="24" y="80">pₘ = (−κₘqₘ + 2dₘ + eₘ f) / (1 + σₘk)</text><text x="24" y="102">G = Σ gₘ² / (1 + σₘk),   B = Σ gₘ pₘ</text><text class="m" x="24" y="134">pₘ は通常の線形振動子ステップ。g には</text><text class="m" x="24" y="150">前サンプルの読み出し u, v を使用</text>
+<text x="380" y="118" text-anchor="middle">c = </text><text x="380" y="138" text-anchor="middle" class="m">(2ψ + B) / (1 + G)</text>
+<text x="444" y="58">Δₘ = pₘ − c gₘ / (1 + σₘk)</text><text x="444" y="80">dₘ ← Δₘ − dₘ,   qₘ ← qₘ + dₘ</text><text x="444" y="102">out = Σ oₘ Δₘ</text><text x="444" y="124">u = Σ aₘqₘ,  v = Σ cₘqₘ,  ψ ← ψ + Σ gₘΔₘ</text><text class="m" x="444" y="152">1つのスカラー c が全モードを補正し、</text><text class="m" x="444" y="168">同じループで次サンプル用の読み出しを集める</text>
+<text class="m" x="380" y="250" text-anchor="middle">次のサンプルへ。d は直前の q の変化量、Δ = 次 q − 前 q（速度に比例）</text>
+</svg>
+<figcaption>エンジンの1サンプル処理。c = 0 なら通常のレゾネーターバンクです。φ の各項をどう選んでも、非線形性が追加するのは数回の内積と1回の割り算だけです。</figcaption></figure>
+
+<h3>単精度浮動小数点（f32）で必要になった対策</h3>
+<p>上記の証明は厳密な実数演算を仮定しています。32ビット浮動小数点では、音楽的な範囲をはるかに超えるストレステスト（{{N:stress_points:d}} 条件、コントロール上限の最大 750 倍のシマー）でエンジンを駆動して見つかった3つの対策を追加する必要がありました。</p>
+<ul>
+<li><b>G の上限。</b> G が極端に大きいと、補正ステップでほぼ等しい2つのベクトルを引き算することになり桁が尽きます。G が 10⁵ を超えたら、そのサンプルだけ g を縮小します。エネルギー恒等式は任意の g で成り立つため、精度がわずかに落ちるだけで安定性は保たれます。</li>
+<li><b>3つの総和を倍精度（f64）で計算。</b> G、B、Σ g<sub>m</sub>Δ<sub>m</sub> を 64 ビット浮動小数点で累積します。32 ビット総和では極端な設定で1サンプルあたりピークの 2·10⁻⁵ ほどエネルギーがふらつきました。</li>
+<li><b>ψ の引き戻し。</b> ψ はステップごとに更新されますが、φ が二次形式であるため直近2状態から直接計算することもできます。毎サンプル後、ψ² を増やさない範囲で ψ をその直接値へ可能な限り近づけます。これがないと ψ が逆符号へドリフトし、板が曲がったまま減衰しない状態に陥ることがありました。</li>
+</ul>
+<p>これら3つを組み合わせることで、全グリッド上のどの1サンプルでもエネルギー増加の最大値はピーク比 {{N:stress_worst_rise:g}} に抑えられ、20秒後にピークエネルギーの {{N:stress_worst_end:.0e}} を超えて残る設定は1つもありません。</p>
+
+<h2>5. 同じエンジンで作る梵鐘（除夜の鐘）</h2>
+<p>大晦日に撞かれる除夜の鐘は、タムタムとはほぼ対極の楽器です。肉厚なので線形なまま（グライドなし・スウェルなし）振動します。その響きを作るのは線形部分にあり、次の3点が決め手になります。</p>
+<ul>
+<li><b>少なく広く離れた部分音。</b> 日本の梵鐘の実測では、倍音列から大きく離れたおよそ 2 : 5 : 7 : 9 : 11 : 13 : 16 の部分音比が報告されています。板の公式の代わりにこのリストをモードテーブルに使います。</li>
+<li><b>うなり（beats）。</b> 真円の鐘はすべてのモードが同じ周波数で2重に縮退しています。撞座（つきざ）や乳（ち）、鋳造時のわずかな偏りが対称性を破り、各ペアが 1 Hz 未満だけ分裂して互いにうなりを生みます。モデルでは各部分音をわずかにデチューンした1対のレゾネーターとし、打撃で両方を励振します。</li>
+<li><b>3つの時間相。</b> 撞いた直後の音（アタリ）は約1秒で消え、力強い中盤（オシ）が数秒続き、余韻（オクリ）が1分近く残ります。2パラメーターの減衰則（高次部分音が速く消え、基本音がゆっくり減衰する）がこれをそのまま再現します。</li>
+</ul>
+<figure><img src="{{IMG:temple_bell.png}}" alt="梵鐘のスペクトログラムと帯域レベル"><figcaption>110 Hz の梵鐘プリセット：17組の部分音ペア、計 {{N:temple_bell_modes:d}} 個のレゾネーター。基本音は {{N:temple_bell.beat_s:.2f}} 秒ごとに深さ {{N:temple_bell.depth_db:.0f}} dB でうなり、60 dB 減衰するのに {{N:temple_bell.t60_s:.0f}} 秒かかります。900 Hz 以上の帯域は {{N:temple_bell.t60_high_s:.1f}} 秒で減衰します。70 Hz プリセットのうなり周期は {{N:great_temple_bell.beat_s:.2f}} 秒です。</figcaption></figure>
+<p>どちらの楽器でも、より重厚な響きは2つのコントロールで作ります。<em>Pitch</em> は全体を下げ、<em>Tone</em> は出力を低域モードへ傾けます。ピックアップは各モードの速度を読み取るため高周波が有利になりますが、チルトによってモード m の出力に (ω₁/ω<sub>m</sub>)<sup>tilt</sup> を掛けます（1 で変位読み取り相当）。冒頭の低音タムタムは 45 Hz・チルト 0.4 を使っており、1 kHz 以上のエネルギー比率は全体に対して {{N:deep_share_db.hard:.0f}} dB（強打）〜 {{N:deep_share_db.soft:.0f}} dB（弱打）で、最初のタムタムの {{N:tamtam_share_db:.0f}} dB に比べて低く抑えられています。</p>
+<p class="note">部分音比は文献の要約（Ono and Teshima 1934; Rossing 1989）から引用しており、原論文そのものには当たれていません。第7部分音より上はアタックに明るさを出すための独自の外挿です。耳でチューニングするための出発点として扱ってください。</p>
+
+<h2>6. コントロール一覧</h2>
+<div class="tbl"><table>
+<tr><th>コントロール</th><th>モデル内の意味</th><th>聴感上の変化</th></tr>
+<tr><td>Pitch</td><td>f₀（すべての ω<sub>m</sub> をスケール）</td><td>楽器の大きさ</td></tr>
+<tr><td>Shape</td><td>モードテーブル：アスペクト比 α の板、または梵鐘</td><td>ゴング・小型ベル、または梵鐘</td></tr>
+<tr><td>Beat</td><td>各部分音ペアのデチューン量（鐘系シェイプ）</td><td>うなりの速さ</td></tr>
+<tr><td>Tone</td><td>出力チルト：0（速度）〜 1（変位）</td><td>明るい〜重厚</td></tr>
+<tr><td>Decay, damping</td><td>0 Hz と 5 kHz の T60（後者は前者以下）</td><td>余韻の長さ、高域が消える速さ</td></tr>
+<tr><td>Mallet</td><td>パルス長 T（0.2〜8 ms）</td><td>硬く明るい〜柔らかく暗い</td></tr>
+<tr><td>Strike position</td><td>打撃重み e<sub>m</sub></td><td>どの部分音が鳴るか</td></tr>
+<tr><td>Strike strength</td><td>パルス振幅 F</td><td>音量と非線形性の強さ</td></tr>
+<tr><td>Tension</td><td>τ（0〜3）</td><td>下降ピッチグライド</td></tr>
+<tr><td>Shimmer</td><td>γ（0〜40）</td><td>スウェル〜クラッシュ</td></tr>
+<tr><td>Curvature</td><td>χ（0〜0.85）</td><td>グライド方向：下降、0.2付近で平坦、上昇</td></tr>
+<tr><td>Modes</td><td>M（8〜128）</td><td>音の緻密さと CPU 負荷のトレードオフ</td></tr>
+<tr><td>Stereo spread</td><td>2つ目のピックアップの距離</td><td>モノラル〜広いステレオ</td></tr>
+</table></div>
+<p>クリスマスベルは同じエンジンで高いピッチ・短いパルス・長い減衰・シマー 0。タムタムは低いピッチ・柔らかいマレット・高いシマー。梵鐘は鐘テーブルで低いピッチと非常に長い減衰です。</p>
+
+<h2>7. 計算コストと、まだ分かっていないこと</h2>
+<p>Apple Silicon 搭載ノート PC 上で、本エンジンの処理時間は非線形項ありで 1 モード 1 サンプルあたり {{N:cost_ns:.1f}} ns、なしで {{N:cost_linear_ns:.1f}} ns です。{{N:tamtam_modes:d}} モードのタムタムはリアルタイムの {{N:realtime_factor:d}} 倍速で動作します。最大 128 モード分の全状態サイズは {{N:state_bytes:d}} バイトです。Cortex-M7 上での実測はまだ行っていないため、Daisy Seed や NTS-1 mkII で何モード動かせるかは未確認です。</p>
+<ul>
+<li>二次形式を1つに縮約する手法は、フォン・カルマンエネルギーに対する筆者独自の簡略化です。完全な平板シミュレーションや実録音との比較は行っていません。</li>
+<li>3つの倍精度総和は倍精度 FPU を持つ CPU では安価ですが、持たない CPU では高価になります。単精度専用ターゲットへ移植する際は見直しが必要です。</li>
+<li>明るさはモード数に多少依存します。タムタムの 2 kHz 以上のピークレベルは 32 モードで {{N:mode_count_level_db.32:.1f}} dB、64 モードで {{N:mode_count_level_db.64:.1f}} dB、96 モードで {{N:mode_count_level_db.96:.1f}} dB です。</li>
+<li>シマーがオンになると信号はカオス的です。設定をわずかに変えるだけで同じ質感ながら異なる波形になり、スウェル数値も 1〜2 dB 前後動きます。</li>
+<li>強い曲率と強い打撃の組み合わせでは、基本音が一瞬単一の部分音ではなくなります。</li>
+<li>小型の明るいベルは板のモードを流用しています。梵鐘テーブルは原論文と照合できていない比率に基づいています（第5節）。</li>
+</ul>
+
+<h2>参考文献</h2>
+<ul>
+<li>S. Bilbao, C. Webb, Z. Wang, M. Ducceschi, <a href="https://www.dafx.de/paper-archive/2023/DAFx23_paper_19.pdf">Real-Time Gong Synthesis</a>, DAFx 2023：板モデル、打撃パルス、損失則、エネルギー二次化による陽的スキーム。</li>
+<li>A. Chaigne, C. Touzé, O. Thomas, <a href="https://perso.ensta-paris.fr/~touze/PDF/ChaosGong.pdf">Nonlinear vibrations and chaos in gongs and cymbals</a>, Acoust. Sci. &amp; Tech. 26(5), 2005：グライド方向、2次・3次結合、カオスへの経路。</li>
+<li>É. Gillet, <a href="https://github.com/pichenettes/eurorack/blob/master/rings/dsp/resonator.cc">Rings resonator</a> (MIT)：線形モーダルバンクとそのパラメーター化。</li>
+</ul>
+</main></body></html>

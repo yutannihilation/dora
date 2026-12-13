@@ -1,0 +1,55 @@
+[project]
+site_name = "dora"
+site_description = "Rust による物理モデリング・ゴング／タムタム／梵鐘シンセサイザー"
+site_url = "https://yutannihilation.github.io/dora/ja/"
+repo_url = "https://github.com/yutannihilation/dora"
+repo_name = "yutannihilation/dora"
+docs_dir = "docs/ja"
+site_dir = "site/ja"
+exclude_docs = """
+*.tpl.html
+"""
+
+nav = [
+    { "ホーム" = "index.md" },
+    { "チュートリアル" = [
+        "tutorial/index.md",
+        { "0. 前提知識と数学入門" = "tutorial/00-prerequisites.md" },
+        { "1. バネにつながれた1つの質点" = "tutorial/01-mass-spring.md" },
+        { "2. 線形な振動板" = "tutorial/02-linear-plate.md" },
+        { "3. 張力とピッチグライド" = "tutorial/03-pitch-glide.md" },
+        { "4. モード結合とシマー" = "tutorial/04-shimmer-cascade.md" },
+        { "5. 曲率と上昇するピッチ" = "tutorial/05-domed-gong.md" },
+        { "6. 楽器の完成" = "tutorial/06-full-gong.md" },
+    ] },
+]
+
+extra_javascript = [
+    "javascripts/mathjax.js",
+    "https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js",
+]
+
+[project.theme]
+variant = "modern"
+language = "ja"
+custom_dir = "overrides"
+features = [
+    "navigation.instant",
+    "navigation.sections",
+    "navigation.top",
+    "content.code.copy",
+]
+
+[project.extra]
+alternate = [
+    { name = "English", link = "/dora/", lang = "en" },
+    { name = "日本語", link = "/dora/ja/", lang = "ja" },
+]
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+"pymdownx.arithmatex" = { generic = true }
+"pymdownx.highlight" = { anchor_linenums = true }
+"pymdownx.superfences" = {}

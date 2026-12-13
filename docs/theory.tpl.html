@@ -4,7 +4,10 @@
 <style>
 :root{--ink:#1f2933;--mute:#5b6770;--line:#d9dee3;--bg:#fbfaf7;--card:#fff;--acc:#c2410c;--acc2:#0f766e}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
-main{max-width:860px;margin:0 auto;padding:32px 16px 80px}
+main{max-width:860px;margin:0 auto;padding:24px 16px 80px}
+nav.top{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:20px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+nav.top a{color:var(--acc);text-decoration:none}nav.top a:hover{text-decoration:underline}
+nav.top .lang{color:var(--mute)}nav.top .lang strong{color:var(--ink)}
 h1{font-size:30px;line-height:1.2;margin:0 0 8px}h2{font-size:21px;margin:44px 0 8px;padding-top:12px;border-top:1px solid var(--line)}h3{font-size:16px;margin:24px 0 4px}
 p.lead{color:var(--mute);font-size:17px;margin-top:0}
 figure{margin:20px 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
@@ -18,6 +21,7 @@ table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{b
 .note{background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:10px 14px;font-size:14.5px}
 svg text{font:13px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2933}svg .m{fill:#5b6770;font-size:12px}
 </style></head><body><main>
+<nav class="top"><a href="./">← Back to dora docs</a><span class="lang"><strong>English</strong> / <a href="ja/theory.html" hreflang="ja">日本語</a></span></nav>
 
 <h1>How to synthesise a gong</h1>
 <p class="lead">A bank of resonators gives you a bell. One extra scalar, computed from all the resonators and fed back to all of them, turns the bell into a gong. This page explains why, derives the algorithm, and shows what the engine in this repository measures.</p>
