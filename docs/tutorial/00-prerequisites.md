@@ -230,4 +230,305 @@ Two properties together form a **mathematical guarantee against explosion**:
 
 ---
 
-Ready to dive in? Head to **[Part 1 — A Single Mass on a Spring](01-mass-spring.md)**.
+## Part 2: From One Oscillator to a Vibrating Plate
+
+Before reading [Part 2](02-linear-plate.md), here are the new symbols and five core ideas that turn a 2D vibrating metal plate into a bank of independent Part 1 oscillators.
+
+### Notation Cheat Sheet
+
+| Symbol | Meaning in this tutorial | Watch out for |
+|---|---|---|
+| $w(x, y, t)$ | Transverse (out-of-plane) displacement of the plate | Now depends on **space** $(x, y)$ as well as time $t$. |
+| $\nabla^2,\; \nabla^4$ | Laplacian ($\frac{\partial^2}{\partial X^2} + \frac{\partial^2}{\partial Y^2}$) and biharmonic operator $(\nabla^2)^2$ | $\nabla^4$ takes **fourth-order** spatial derivatives (bending stiffness). |
+| $D$ | Bending stiffness (flexural rigidity) parameter | Controls how stiff the plate is against bending. |
+| $\alpha$ | Aspect ratio of the rectangle, $\alpha = L_y / L_x$ | $\alpha = 1$ is a square; irrational-like ratios (e.g., $1.37$) prevent modes from overlapping. |
+| $m, n$ | Mode indices along $x$ and $y$ ($1, 2, 3, \dots$) | Count how many half-waves fit along each edge. |
+| $\Phi_{mn}(x, y)$ | Spatial mode shape (eigenfunction), $\sin(m\pi x)\sin(n\pi y)$ | Fixed pattern in space — does **not** depend on time. |
+| $q_i(t)$ | Modal coordinate (amplitude of mode $i$ at time $t$) | Plays the exact same role as $q(t)$ in Part 1, one per mode. |
+| $e_i$ | Strike weight, $\Phi_i(x_s, y_s)$ | How strongly a blow at $(x_s, y_s)$ excites mode $i$. |
+| $o_{L,i},\; o_{R,i}$ | Left / right pickup weights, $\Phi_i(x_L, y_L)$ and $\Phi_i(x_R, y_R)$ | How strongly mode $i$ shows up at each stereo listening point. |
+
+!!! note "Watch out for $k$ again!"
+    In Part 1, $k = 1/f_s$ meant the discrete time step. In continuous wave and plate derivations below, textbooks traditionally use **$k$** (and $k_x, k_y$) for **wavenumber** (spatial frequency, $2\pi / \text{wavelength}$). We write $\beta$ for the continuous wavenumber below so it never clashes with the time step $k = 1/f_s$.
+
+---
+
+### 1. Where $\Phi_{mn}(x, y) = \sin(m\pi x)\sin(n\pi y)$ Comes From (Navier's Solution)
+
+The formula $\Phi_{mn}(x, y) = \sin(m\pi x)\sin(n\pi y)$ in [Part 2](02-linear-plate.md) is one of the most famous closed-form results in acoustics and elasticity — known as **Navier's solution** for a **simply supported rectangular plate**.
+
+Here is how it is derived from the free Kirchhoff–Love plate equation ($F = 0$) on a rectangle $X \in [0, L_x]$, $Y \in [0, L_y]$:
+
+1. **Separate time and space:**
+    Assume a single standing-wave mode $w(X, Y, t) = \Phi(X, Y)\cos(\omega t)$. The time derivative $\partial^2 / \partial t^2$ turns into $-\omega^2$, leaving a purely spatial eigenvalue problem:
+
+    $$
+    D\,\nabla^4 \Phi = \omega^2 \Phi \quad \Longleftrightarrow \quad \nabla^4 \Phi = \beta^4 \Phi \qquad \left(\beta^4 = \frac{\omega^2}{D}\right)
+    $$
+
+2. **Apply simply supported boundary conditions:**
+    "Simply supported" means the edges are pinned so they cannot move up or down ($\Phi = 0$), while they are free to tilt (zero bending moment). Along the edges $X = 0, L_x$, $\Phi = 0$ everywhere along the edge implies $\partial^2 \Phi / \partial Y^2 = 0$, so zero bending moment reduces to $\partial^2 \Phi / \partial X^2 = 0$ as well (and symmetrically on $Y = 0, L_y$). Together, all four edges satisfy:
+
+    $$
+    \Phi = 0 \quad \text{and} \quad \nabla^2 \Phi = \frac{\partial^2 \Phi}{\partial X^2} + \frac{\partial^2 \Phi}{\partial Y^2} = 0
+    $$
+
+3. **Factor the 4th-order equation down to 2nd-order:**
+    Factor $\nabla^4 \Phi = \beta^4 \Phi$ as:
+
+    $$
+    (\nabla^2 - \beta^2)(\nabla^2 + \beta^2)\Phi = 0
+    $$
+
+    Let $\psi = (\nabla^2 + \beta^2)\Phi$. On the boundary, both $\Phi = 0$ and $\nabla^2 \Phi = 0$, so $\psi = 0$ there too. The only solution to $(\nabla^2 - \beta^2)\psi = 0$ that vanishes on the boundary is $\psi \equiv 0$ (multiplying by $\psi$ and integrating by parts gives $-\iint (\lvert\nabla\psi\rvert^2 + \beta^2 \psi^2)\,dA = 0$). That collapses the 4th-order plate problem into the familiar **2D Helmholtz equation** (the same spatial equation as a rectangular drumhead):
+
+    $$
+    \nabla^2 \Phi + \beta^2 \Phi = 0 \qquad (\Phi = 0 \text{ on the boundary})
+    $$
+
+4. **Separate $X$ and $Y$ and normalize coordinates:**
+    Writing $\Phi(X, Y) = \phi_X(X)\,\phi_Y(Y)$ splits the equation into two 1D oscillators:
+
+    $$
+    \phi_X'' + \beta_x^2 \phi_X = 0, \qquad \phi_Y'' + \beta_y^2 \phi_Y = 0 \qquad (\beta_x^2 + \beta_y^2 = \beta^2)
+    $$
+
+    The only solutions that vanish at both ends ($0$ and $L_x$, or $0$ and $L_y$) are sine waves with $\beta_x = m\pi / L_x$ and $\beta_y = n\pi / L_y$ ($m, n \in \{1, 2, 3, \dots\}$). Switching to dimensionless coordinates $x = X / L_x \in [0, 1]$ and $y = Y / L_y \in [0, 1]$ gives:
+
+    $$
+    \Phi_{mn}(x, y) = \sin(m\pi x)\,\sin(n\pi y)
+    $$
+
+    And because $\omega_{mn} = \sqrt{D}\,\beta^2 = \sqrt{D}\,(\beta_x^2 + \beta_y^2)$, the natural frequencies fall right out at the same time:
+
+    $$
+    f_{mn} \propto \frac{m^2}{L_x^2} + \frac{n^2}{L_y^2} \propto m^2 + \frac{n^2}{\alpha^2} \qquad \left(\alpha = \frac{L_y}{L_x}\right)
+    $$
+
+!!! note "Why is simply supported the textbook default?"
+    Simply supported edges are practically the **only** boundary condition for a rectangular plate where the modes factor cleanly into elementary functions. For **clamped** (glued flat) or **free** (hanging in air) edges, $(\nabla^2 + \beta^2)\Phi = 0$ no longer separates out, so exact closed-form elementary solutions do not exist and you need numerical methods (such as FEM) or approximations.
+
+---
+
+### 2. Membranes vs. Plates: Dispersion & Constant Mode Density
+
+Both a **membrane** (a drumhead) and a **plate** (a cymbal, gong, or sheet of steel) are thin 2D surfaces, and on a simply supported rectangle they even share the exact same mode shapes $\sin(m\pi x)\sin(n\pi y)$. Yet they sound completely different because their **restoring forces** are different — the 2D analogue of **a string (tension)** vs. **a xylophone bar (stiffness)**.
+
+| Property | Membrane (Drumhead) | Plate (Metal Sheet / Gong) |
+|---|---|---|
+| **Restoring force** | External **tension** pulling the edge | Internal **bending stiffness** |
+| **Governing PDE** | $\dfrac{\partial^2 w}{\partial t^2} = c^2 \nabla^2 w$ (2nd-order) | $\dfrac{\partial^2 w}{\partial t^2} = -D \nabla^4 w$ (4th-order) |
+| **Dispersion relation** | $\omega = c\,\beta$ | $\omega = \sqrt{D}\,\beta^2$ |
+| **Wave speed** | Constant across frequencies (**non-dispersive**) | **Faster at higher frequencies** (**dispersive**) |
+| **Rectangular frequency ratio** | $f_{mn} \propto \sqrt{m^2 + n^2/\alpha^2}$ | $f_{mn} \propto m^2 + n^2/\alpha^2$ |
+| **Mode density** (modes per Hz) | Grows linearly with frequency ($\propto f$) | **Roughly constant** across all frequencies |
+| **Edge support** | Must be clamped/stretched under tension | Can vibrate even with completely free edges |
+
+#### Why 2nd-order vs. 4th-order?
+
+- A **membrane** pulls back in proportion to local **curvature** ($\nabla^2 w$).
+- A **plate** resists bending with a bending moment proportional to curvature ($\nabla^2 w$), and the resulting transverse restoring force is the second derivative of that moment — giving **four** spatial derivatives ($\nabla^4 w$). Short wavelengths (large $\beta$) bend sharply and feel dramatically stiffer, so high-frequency bending waves travel faster ($v_p = \omega / \beta = \sqrt{D}\,\beta \propto \sqrt{f}$). That dispersion smears a sharp impact into a bright, shimmery metallic attack as high frequencies outrun low frequencies.
+
+#### Wait: if high frequencies spread out faster, why is a plate's mode density *constant*?
+
+Two opposing effects cancel out **exactly** in a 2D plate! Let $r = \sqrt{m^2 + n^2}$ be the distance from the origin in $(m, n)$ mode space (proportional to wavenumber $\beta$):
+
+1. **Dispersion stretches the frequency axis (pushes density down):**
+    Since $f \propto v \cdot r$ and a plate has $v \propto r$, we get $f \propto r^2$. Taking a small step $dr$ spreads frequencies over a wider band $df \propto r\,dr$. In 1D (a xylophone bar, where modes sit on a line $m = 1, 2, 3, \dots$), frequencies go $1, 4, 9, 16, \dots$ and get **sparser** at high frequencies.
+
+2. **Two dimensions pack more $(m, n)$ pairs at larger $r$ (pushes density up):**
+    In 2D, the number of integer pairs $(m, n)$ inside a thin ring of radius $r$ and width $dr$ is proportional to the ring's area: $dN \propto r\,dr$.
+
+Divide the two to get the number of modes per Hz ($dN / df$):
+
+- **Membrane** ($f \propto r \implies df \propto dr$):
+
+    $$
+    \frac{dN}{df} \propto \frac{r\,dr}{dr} = r \propto f \qquad \text{(gets denser and denser at high frequencies)}
+    $$
+
+- **Plate** ($f \propto r^2 \implies df \propto r\,dr$):
+
+    $$
+    \frac{dN}{df} \propto \frac{r\,dr}{r\,dr} = \text{constant} \qquad \text{(the } r \text{ factors cancel cleanly!)}
+    $$
+
+| Object | Dimension effect ($dN$) | Speed / dispersion ($df$) | Mode density ($dN / df$) |
+|---|---|---|---|
+| **String (1D)** | Constant ($dr$) | Constant ($dr$) | **Constant** (harmonic overtones) |
+| **Bar (1D)** | Constant ($dr$) | Stretches by $r$ ($r\,dr$) | **Gets sparser** ($\propto 1/\sqrt{f}$) |
+| **Membrane (2D)** | Grows by $r$ ($r\,dr$) | Constant ($dr$) | **Gets denser** ($\propto f$) |
+| **Plate (2D)** | Grows by $r$ ($r\,dr$) | Stretches by $r$ ($r\,dr$) | **Cancels to a constant** |
+
+This uniform mode density from bass to treble — combined with metallic dispersion — is also why classic studio **plate reverbs** (like the EMT 140) use a large sheet of steel rather than a stretched membrane.
+
+!!! tip "Real instruments sit in between"
+    A real object can have **both** tension and bending stiffness: $\partial_{tt} w = c^2 \nabla^2 w - D \nabla^4 w$. Thick piano strings pick up slight inharmonicity from stiffness at high partials, and conversely a thin gong or cymbal struck hard stretches itself in-plane — creating temporary **tension** (a membrane-like effect) that bends pitch and couples modes together (coming up in [Part 3](03-pitch-glide.md) and [Part 4](04-shimmer-cascade.md)).
+
+---
+
+### 3. Modal Decomposition: Projection In, Sum Out
+
+Modal decomposition converts one 2D partial differential equation into $M$ completely independent 1D oscillators:
+
+$$
+w(x, y, t) = \sum_{j=1}^{M} q_j(t)\,\Phi_j(x, y)
+$$
+
+Three questions naturally come up when seeing this for the first time.
+
+#### Can symmetric sine waves describe asymmetric motion?
+
+Every individual $\Phi_{mn}(x, y)$ looks neat and symmetric around the center $(0.5, 0.5)$ — so does summing them assume the plate can only vibrate symmetrically?
+
+**No.** Summing **symmetric** (odd $m$) and **antisymmetric** (even $m$) modes creates arbitrarily asymmetric shapes. Even in 1D with just two modes:
+
+```text
+  Mode 1 (symmetric)     :   +    +       ╭─────╮
+  Mode 2 (antisymmetric) :   +    -       ╭─╮   ╰─╯
+  ──────────────────────────────────────────────────
+  Sum    (asymmetric!)   :  ++    0       ╭──╮_____
+```
+
+On the left half, $(+) + (+) = \text{tall bump}$; on the right half, $(+) + (-) = \text{cancellation}$. With enough modes (Fourier **completeness**), any shape that vanishes on the boundary — even a sharp dent near one corner right after a mallet strike — can be built from the same set of $\Phi_{mn}$ basis shapes.
+
+Changing the strike position $(x_s, y_s)$ does **not** produce the same vibration: it changes the **mix and signs** of the weights $e_{mn} = \Phi_{mn}(x_s, y_s)$.
+
+- Striking dead center $(0.5, 0.5)$ gives $e_{mn} = 0$ for every even $m$ or $n$, so only symmetric modes ring.
+- Striking left of center excites symmetric and antisymmetric modes with matching signs on the left, concentrating the initial push right where the mallet lands.
+- Striking right of center flips the sign of the antisymmetric modes, concentrating the initial push on the right instead.
+
+*(The actual approximations in the model are the simply supported boundary condition and truncating the infinite sum to a finite number of audible modes — 48 in Part 2.)*
+
+#### Why spatial derivatives disappear
+
+Why does substituting $w = \sum_j q_j(t)\,\Phi_j$ make $\nabla^4$ vanish? Because differentiating a sine wave **twice** returns the same sine wave times a constant ($\sin \to \cos \to -\sin$). With $\beta_x = m\pi / L_x$ and $\beta_y = n\pi / L_y$:
+
+$$
+\frac{\partial^2 \Phi_{mn}}{\partial X^2} = -\beta_x^2\,\Phi_{mn}, \qquad
+\frac{\partial^2 \Phi_{mn}}{\partial Y^2} = -\beta_y^2\,\Phi_{mn}
+$$
+
+Adding them gives $\nabla^2 \Phi_{mn} = -(\beta_x^2 + \beta_y^2)\,\Phi_{mn}$, and applying $\nabla^2$ a second time pulls out the same constant again:
+
+$$
+D\,\nabla^4 \Phi_{mn} = D(\beta_x^2 + \beta_y^2)^2\,\Phi_{mn} = \omega_{mn}^2\,\Phi_{mn}
+$$
+
+Plugging $w = \sum_j q_j(t)\,\Phi_j$ into $\partial_{tt} w + D\nabla^4 w = F$:
+
+- $\partial_{tt}$ acts only on $q_j(t) \implies \sum_j \ddot{q}_j\,\Phi_j$
+- $D\nabla^4$ acts only on $\Phi_j \implies \sum_j q_j\,(\omega_j^2 \Phi_j)$
+
+Combining them leaves **no spatial derivatives anywhere**:
+
+$$
+\sum_{j=1}^{M} \bigl(\ddot{q}_j(t) + \omega_j^2 q_j(t)\bigr)\,\Phi_j(x, y) = F(x, y, t)
+$$
+
+That is the entire point of choosing eigenfunctions: they turn a messy differential operator ($D\nabla^4$) into plain multiplication by a number ($\omega_j^2$).
+
+#### Isolating one mode via orthogonality
+
+Right now, all $M$ modes are still mixed together in one equation:
+
+$$
+(\ddot{q}_1 + \omega_1^2 q_1)\Phi_1 + (\ddot{q}_2 + \omega_2^2 q_2)\Phi_2 + (\ddot{q}_3 + \omega_3^2 q_3)\Phi_3 + \cdots = F
+$$
+
+How do we extract **just** mode 2? Think of ordinary 3D vectors: if $a\,\vec{e}_x + b\,\vec{e}_y + c\,\vec{e}_z = \vec{v}$ and you want $b$ alone, you take the **dot product** with $\vec{e}_y$. The perpendicular axes vanish ($\vec{e}_x \cdot \vec{e}_y = \vec{e}_z \cdot \vec{e}_y = 0$) and only $\vec{e}_y \cdot \vec{e}_y = 1$ survives.
+
+For functions on $[0, 1]^2$, **"multiply two functions and integrate over the whole plate"** is the exact analogue of the dot product:
+
+- **Different modes ($i \ne j$):** Take $\sin(\pi x)\sin(2\pi x)$ on $[0, 1]$. On the left half it is positive; on the right half it is an identical negative mirror image, so the total area cancels out to **$0$**.
+- **Same mode ($i = j$):** $\sin^2(m\pi x) \ge 0$ everywhere, so nothing cancels — its area in 1D is $1/2$, and in 2D it is $\frac{1}{2} \times \frac{1}{2} = \frac{1}{4}$.
+
+$$
+\iint_{[0,1]^2} \Phi_i(x, y)\,\Phi_j(x, y)\,dx\,dy = \begin{cases} 1/4 & (i = j) \\ 0 & (i \ne j) \end{cases}
+$$
+
+Now multiply both sides of the mixed equation by $\Phi_2(x, y)$ and integrate over $[0, 1]^2$. Because $q_j(t)$ depends only on time, it pulls straight outside the spatial integral:
+
+$$
+(\ddot{q}_1 + \omega_1^2 q_1)\underbrace{\iint \Phi_1 \Phi_2\,dA}_{=\,0}
++ (\ddot{q}_2 + \omega_2^2 q_2)\underbrace{\iint \Phi_2 \Phi_2\,dA}_{=\,1/4}
++ (\ddot{q}_3 + \omega_3^2 q_3)\underbrace{\iint \Phi_3 \Phi_2\,dA}_{=\,0} + \cdots
+= \iint F\,\Phi_2\,dA
+$$
+
+Every term except $j = 2$ vanishes! The common factor $1/4$ is absorbed into the force scaling, leaving $M$ completely decoupled 1D oscillators (with damping $2\sigma_i \dot{q}_i$ added):
+
+$$
+\ddot{q}_i + 2\sigma_i \dot{q}_i + \omega_i^2 q_i = e_i\,f(t)
+$$
+
+#### Projection In & Sum Out
+
+```text
+               [Projection In]         [M independent oscillators]         [Sum Out]
+             × e_i = Φ_i(x_s, y_s)                                    ╭── × o_{L,i} ──▶ Left
+Mallet f(t) ───────────────────────▶  Mode i (ω_i, σ_i, q_i(t))  ────┤
+                                                                      ╰── × o_{R,i} ──▶ Right
+```
+
+- **Projection In (strike weight):** A mallet hitting one point $(x_s, y_s)$ is modeled as a point force $F(x, y, t) = f(t)\,\delta(x - x_s)\,\delta(y - y_s)$. Projecting it onto $\Phi_i$ simply evaluates the mode shape at the strike point: $e_i = \Phi_i(x_s, y_s)$. Hitting a **nodal line** ($\Phi_i = 0$) leaves that mode completely silent.
+- **Sum Out (pickup weights):** To listen at two pickup points $(x_L, y_L)$ and $(x_R, y_R)$, plug those coordinates back into the sum using **velocity** $\dot{q}_i$ (not displacement $q_i$ — radiated sound pressure is proportional to how fast the plate pushes air, not where it sits). Because $o_{L,i} = \Phi_i(x_L, y_L)$ and $o_{R,i} = \Phi_i(x_R, y_R)$ differ in both magnitude and sign ($\pm$ phase) from mode to mode, you get a rich stereo image automatically with zero extra effects.
+
+---
+
+### 4. Frequency-Dependent Damping: Why Linear $\sigma(f)$ Works
+
+In [Part 2](02-linear-plate.md), we linearly interpolate the decay rate $\sigma(f)$ between $0\text{ Hz}$ and $5\text{ kHz}$:
+
+$$
+\sigma(f) = \sigma_0 + (\sigma_{5\text{k}} - \sigma_0)\frac{f}{5000}
+$$
+
+Is a straight line physically reasonable? For audio synthesis, **yes — it is the standard model**, for three reasons:
+
+1. **It matches the standard damped plate PDE exactly:**
+    In physical-modeling synthesis (e.g., Bilbao's *Numerical Sound Synthesis*), frequency-dependent loss is typically written as $2\sigma_0 w_t - 2\sigma_1 \nabla^2 w_t$. Under modal decomposition, $-\nabla^2 \Phi_i = \beta_i^2 \Phi_i$, and because a plate has $\beta_i^2 \propto f_i$, each mode's decay rate becomes $\sigma(f_i) = \sigma_0 + \sigma_1 \beta_i^2 = \sigma_0 + c\,f_i$ — **strictly linear in $f$**.
+2. **It matches constant-$Q$ structural damping:**
+    Over wide bands, internal friction in metals loses a roughly constant fraction $\eta = 1/Q$ of energy per cycle. Since a mode oscillates $f$ times per second, $\sigma = \pi \eta f$ is linear in $f$, and $\sigma_0$ adds a frequency-independent baseline from mounting/air-viscosity losses.
+3. **Interpolating $\sigma$ (not $T_{60}$) never blows up at high frequencies:**
+    If you interpolated $T_{60}(f)$ directly down a straight line, extrapolating past $5\text{ kHz}$ would soon hit $T_{60} \le 0$ and make modes explode. Interpolating $\sigma = \ln(1000)/T_{60}$ keeps $\sigma(f) > 0$ at every frequency so $T_{60}(f)$ smoothly tapers toward zero ($8.0\text{ s}$ at $0\text{ Hz}$, $1.5\text{ s}$ at $5\text{ kHz}$, $\approx 0.82\text{ s}$ at $10\text{ kHz}$, $\approx 0.43\text{ s}$ at $20\text{ kHz}$).
+
+*(Real metal plates do deviate from a perfect line: thermoelastic damping peaks near a thickness-dependent Zener frequency, air-radiation losses jump above the coincidence frequency where bending-wave speed passes the speed of sound in air, and mounting quirks cause mode-to-mode scatter. For synthesis, linear $\sigma(f)$ captures the essential high-frequency shimmer decay cleanly with just two intuitive parameters.)*
+
+---
+
+### 5. Parameters of `build_plate`
+
+In [`crates/dora-tutorial/examples/02_linear_plate.rs`](https://github.com/yutannihilation/dora/blob/main/crates/dora-tutorial/examples/02_linear_plate.rs), the plate bank is constructed with:
+
+```rust
+let mut modes = build_plate(180.0, 1.37, 48, 8.0, 1.5, (0.37, 0.41));
+```
+
+| Parameter | Example | Meaning | Effect on the sound |
+|---|---|---|---|
+| `f0` | `180.0` | Fundamental frequency $f_{11}$ (Hz) | Overall pitch/size of the plate. Divided by `norm = 1 + 1/alpha²` so mode $(1, 1)$ lands at exactly `f0`. |
+| `alpha` | `1.37` | Aspect ratio $\alpha = L_y / L_x$ | Spacing of overtones. `1.0` (square) makes $(m, n)$ and $(n, m)$ coincide; `1.37` spreads them apart into dense metallic partials. |
+| `count` | `48` | Number of modes $M$ | Takes the lowest `count` modes below `0.45 * SAMPLE_RATE` from $(m, n) \in [1, 20]^2$. More modes add brighter upper shimmer at linear CPU cost. |
+| `decay_low_s` | `8.0` | $T_{60}$ at $0\text{ Hz}$ (seconds) | Converted to $\sigma_0 = \ln(1000) / \text{decay\_low\_s}$. Controls how long the low-frequency body rings. |
+| `decay_5k_s` | `1.5` | $T_{60}$ at $5\text{ kHz}$ (seconds) | Converted to $\sigma_{5\text{k}} = \ln(1000) / \text{decay\_5k\_s}$ and linearly extrapolated across frequency. Shorter than `decay_low_s` so high partials fade faster. |
+| `strike_pos` | `(0.37, 0.41)` | Normalized strike point $(x_s, y_s) \in [0, 1]^2$ | Evaluated via $\Phi_{mn}(x_s, y_s)$ to set each mode's `strike` weight. Off-center coordinates avoid nodal lines like $(0.5, 0.5)$ so both even and odd modes ring. |
+
+*(The stereo listening points `pickup_left = (0.23, 0.61)` and `pickup_right = (0.71, 0.33)` are fixed inside `build_plate` and evaluated the same way to set `out_left` and `out_right`.)*
+
+---
+
+### Helpful Websites, Videos & Further Reading (Part 2)
+
+#### PDEs, Fourier Series & Orthogonality
+- **[3Blue1Brown — *But what is a partial differential equation?* (YouTube)](https://www.youtube.com/watch?v=ly4S0oi3Yz8)** — Visual intuition for PDEs and how spatial curvature (second derivatives) drives wave and heat motion.
+- **[3Blue1Brown — *But what is a Fourier series? From heat flow to drawing with circles* (YouTube)](https://www.youtube.com/watch?v=r6sGWTCMz2k)** — Explains how arbitrary shapes decompose into independent sine waves via orthogonality.
+
+#### Vibrating Plates, Membranes & Modal Synthesis
+- **[Wikipedia — Vibration of plates](https://en.wikipedia.org/wiki/Vibration_of_plates)** & **[Kirchhoff–Love plate theory](https://en.wikipedia.org/wiki/Kirchhoff%E2%80%93Love_plate_theory)** — Reference derivations of the biharmonic plate equation and boundary conditions (simply supported, clamped, free).
+- **[Wikipedia — Vibrations of a circular membrane](https://en.wikipedia.org/wiki/Vibrations_of_a_circular_membrane)** & **[Chladni figures](https://en.wikipedia.org/wiki/Chladni_figures)** — Visual comparisons of 2D nodal lines on membranes and metal plates.
+- **[Julius O. Smith III — *Physical Audio Signal Processing* (CCRMA, Stanford)](https://ccrma.stanford.edu/~jos/pasp/)** — Covers modal representation, parallel resonator banks, and dispersive plates/bars for sound synthesis.
+
+---
+
+Ready to dive in? Head to **[Part 1 — A Single Mass on a Spring](01-mass-spring.md)** or **[Part 2 — From One Oscillator to a Vibrating Plate](02-linear-plate.md)**.
