@@ -9,6 +9,7 @@ nav = [
     { "Home" = "index.md" },
     { "Tutorial" = [
         "tutorial/index.md",
+        { "0. Prerequisites" = "tutorial/00-prerequisites.md" },
         { "1. Mass on a Spring" = "tutorial/01-mass-spring.md" },
         { "2. Linear Plate" = "tutorial/02-linear-plate.md" },
         { "3. Tension & Pitch Glide" = "tutorial/03-pitch-glide.md" },

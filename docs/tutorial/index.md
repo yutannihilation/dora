@@ -17,6 +17,7 @@ You do not need prior experience with PDEs, finite-difference time-domain (FDTD)
 
 ## Chapters
 
+0. **[Prerequisites & Math Primer](00-prerequisites.md)** — Notation cheat sheet ($q^n$, $k$, $\kappa$, $f(t)$), Newton's second law, centered finite differences, Euler's formula, discrete energy, and recommended reading.
 1. **[A Single Mass on a Spring](01-mass-spring.md)** — The building block of modal synthesis: central differences, exact frequency tuning, and discrete energy.
 2. **[From One Oscillator to a Vibrating Plate](02-linear-plate.md)** — Superposition of 2D plate modes, nodal lines, frequency-dependent damping, and mallet contact pulses.
 3. **[Nonlinearity & Pitch Glide](03-pitch-glide.md)** — Why loud gongs go sharp, how energy quadratization ($\psi$) keeps an explicit update unconditionally stable, and the two-pass Sherman–Morrison trick.

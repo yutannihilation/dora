@@ -4,6 +4,9 @@ Every linear vibrating object â€” a string, a bell, a drumhead, a metal plate â€
 
 Before we build a 96-mode gong, we need one rock-solid, accurately tuned, energy-conserving oscillator.
 
+!!! tip "New to differential equations or finite differences?"
+    Check **[Prerequisites & Math Primer (Part 1)](00-prerequisites.md#part-1-a-single-mass-on-a-spring)** for a quick notation cheat sheet ($k$, $\kappa$, $f(t)$, $q^n$) and intuitive explanations of Newton's second law, centered differences, Euler's formula, and discrete energy.
+
 ## 1. The Continuous Equation
 
 A mass $m = 1$ on a spring with angular frequency $\omega = 2\pi f$, damping rate $\sigma \ge 0$, and external driving force $f(t)$ obeys Newton's second law:
