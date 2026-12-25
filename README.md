@@ -75,6 +75,12 @@ Run any step-by-step tutorial example:
 cargo run --release -p dora-tutorial --example 01_mass_spring
 ```
 
+Add `--play` to also hear the result on the default audio device:
+
+```bash
+cargo run --release -p dora-tutorial --example 01_mass_spring -- --play
+```
+
 ## Limits
 
 - The nonlinear term is a simplification of the von Kármán plate equations chosen to cost one pass over the modes. It has not been compared with a full plate simulation or with recordings.

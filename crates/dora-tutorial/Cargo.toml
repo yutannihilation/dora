@@ -7,3 +7,4 @@ publish.workspace = true
 
 [dependencies]
 dora-core = { path = "../dora-core" }
+rodio = { version = "0.23.0", default-features = false, features = ["playback"] }

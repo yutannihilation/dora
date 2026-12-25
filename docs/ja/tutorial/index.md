@@ -13,7 +13,11 @@
     cargo run --release -p dora-tutorial --example 01_mass_spring
     ```
 
-3. `out/tutorial/` に書き出された `.wav` ファイルを聴き、章末にあるパラメーター実験を試してみてください。
+3. `out/tutorial/` に書き出された `.wav` ファイルを聴き、章末にあるパラメーター実験を試してみてください。コマンドに `-- --play` を付けると、書き出した直後にそのまま再生します。
+
+    ```bash
+    cargo run --release -p dora-tutorial --example 01_mass_spring -- --play
+    ```
 
 ## 目次
 

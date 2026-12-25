@@ -13,7 +13,11 @@ You do not need prior experience with PDEs, finite-difference time-domain (FDTD)
     cargo run --release -p dora-tutorial --example 01_mass_spring
     ```
 
-3. Listen to the `.wav` files written to `out/tutorial/` and try the suggested parameter experiments at the end of each chapter.
+3. Listen to the `.wav` files written to `out/tutorial/` and try the suggested parameter experiments at the end of each chapter. To hear each file as soon as it is written, add `-- --play` to the command:
+
+    ```bash
+    cargo run --release -p dora-tutorial --example 01_mass_spring -- --play
+    ```
 
 ## Chapters
 
