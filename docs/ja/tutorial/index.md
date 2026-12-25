@@ -13,10 +13,10 @@
     cargo run --release -p dora-tutorial --example 01_mass_spring
     ```
 
-3. `out/tutorial/` に書き出された `.wav` ファイルを聴き、章末にあるパラメーター実験を試してみてください。コマンドに `-- --play` を付けると、書き出した直後にそのまま再生します。
+3. `out/tutorial/` に書き出された `.wav` ファイルを聴き、章末にあるパラメーター実験を試してみてください。`play` フィーチャーを有効にしてビルドし、`--play` を付けると、書き出した直後にそのまま再生します（Linux では `libasound2-dev` などの ALSA ヘッダーが必要です）。
 
     ```bash
-    cargo run --release -p dora-tutorial --example 01_mass_spring -- --play
+    cargo run --release -p dora-tutorial --features play --example 01_mass_spring -- --play
     ```
 
 ## 目次

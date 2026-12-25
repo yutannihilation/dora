@@ -75,10 +75,10 @@ Run any step-by-step tutorial example:
 cargo run --release -p dora-tutorial --example 01_mass_spring
 ```
 
-Add `--play` to also hear the result on the default audio device:
+To also hear the result on the default audio device, build with the `play` feature and pass `--play` (on Linux this needs the ALSA headers, e.g. `libasound2-dev`):
 
 ```bash
-cargo run --release -p dora-tutorial --example 01_mass_spring -- --play
+cargo run --release -p dora-tutorial --features play --example 01_mass_spring -- --play
 ```
 
 ## Limits
